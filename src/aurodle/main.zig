@@ -380,6 +380,7 @@ fn printHelp() void {
         \\  -h, --help             Show this help
         \\  -V, --version          Show version
         \\  -q, --quiet            Reduce output verbosity
+        \\  --                     End options; the rest are targets
         \\
         \\Build options:
         \\  --noconfirm            Skip confirmation prompts
@@ -406,7 +407,11 @@ fn printHelp() void {
         \\
         \\Search options:
         \\  --literal              Match terms as substrings, not regexes
-        \\  --by <field>           Search by: name, name-desc, maintainer
+        \\  --by <field>           Search by: name, name-desc (default),
+        \\                         depends, makedepends, checkdepends,
+        \\                         optdepends, maintainer, submitter,
+        \\                         provides, conflicts, replaces, keywords,
+        \\                         groups, comaintainers
         \\  --sort <field>         Sort by: name, votes, popularity
         \\  --rsort <field>        Reverse sort
         \\
