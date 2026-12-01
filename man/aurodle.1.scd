@@ -41,9 +41,15 @@ use.
 ## Query commands
 
 *search* <term>...
-	Search the AUR for packages matching _term_. Multiple terms return the
-	intersection of results. Output shows name, version, votes, and
-	popularity. Packages marked out of date are highlighted.
+	Search the AUR for packages matching _term_, a POSIX extended regular
+	expression matched case-insensitively against the name or
+	description. Multiple terms return the intersection of results. Output
+	shows name, version, votes, and popularity. Packages marked out of date
+	are highlighted.
+
+	The AUR is queried with the longest literal run of any term, so at
+	least one term needs a run of 2 characters. A query matching more
+	than 5000 packages fails.
 
 *info* <target>...
 	Display detailed information for _target(s)_ from the AUR.
@@ -213,11 +219,15 @@ use.
 
 ## Search options
 
+*--literal*
+	Match terms as substrings instead of regular expressions.
+
 *--by* <field>
 	Search by _field_. Valid values: *name*, *name-desc* (default),
 	*depends*, *makedepends*, *checkdepends*, *optdepends*, *maintainer*,
 	*submitter*, *provides*, *conflicts*, *replaces*, *keywords*, *groups*,
-	*comaintainers*.
+	*comaintainers*. Fields other than *name* and *name-desc* match the
+	first term exactly, not as a regular expression.
 
 *--sort* <field>
 	Sort results in ascending order by _field_. Valid values: *name*,

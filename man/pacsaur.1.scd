@@ -36,7 +36,8 @@ packages do not.
 *-Ss* <term>...
 	Search the sync databases, then the AUR. The local AUR repository is
 	left out of pacman's results; the AUR results show the installed
-	version instead. Without _terms_, only pacman lists its packages.
+	version instead. Without _terms_, only pacman lists its packages. On
+	both sides, _terms_ are regular expressions.
 
 *-Su* [target...]
 	Upgrade the system, then outdated AUR packages. Official _targets_ are
