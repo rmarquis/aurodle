@@ -10,10 +10,6 @@ Field-placeholder output for `info` and `search`, e.g. `{name}`, `{depends:, }`,
 
 Print the raw AUR RPC JSON for `info` and `search`, for scripting.
 
-## Regex search with `--literal` toggle
-
-Regex pattern matching for search terms instead of plain substring matching, with `--literal` to opt out.
-
 ## Search sorting by date
 
 `--sort` / `--rsort` by `firstsubmitted` and `lastmodified`, in addition to name, votes, and popularity.

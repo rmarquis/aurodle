@@ -54,7 +54,13 @@ This document is a living specification: it describes aurodle's current behavior
 
 **Acceptance Criteria**:
 - `aurodle search <terms...>` queries AUR and displays matching packages
-- Multiple terms return the intersection of results: the first term is sent to the AUR, the remaining terms filter the results client-side
+- Terms are POSIX extended regular expressions, matched case-insensitively against the name, or with `name-desc` the name or description, like `pacman -Ss`
+- Multiple terms return the intersection of results: the AUR is queried with the longest literal run found in any term, and every term then filters the results client-side
+- A term whose longest literal run is under 2 characters (the AUR minimum) cannot be sent to the AUR: if no term has one, the search fails before any request with a "search term too short" error
+- A term with a top-level alternation (`|`) has no literal run that every match contains, so it is only used as a filter
+- The AUR caps results at 5000; a query over the cap fails with a "too many package results" error
+- `--literal` matches terms as plain substrings instead of regular expressions
+- With any other `--by` field the AUR matches the first term exactly, so it is sent as-is; the remaining terms filter by name or description
 - Default output shows: name, version, votes, popularity, and description; out-of-date packages are highlighted
 - Returns exit code 0 with no output if no results found
 - `-q, --quiet` shows only package names

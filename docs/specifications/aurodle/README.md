@@ -33,7 +33,7 @@ Executable test specifications defining the formal contracts, expected behaviors
 |------|--------------------|--------------------|
 | [aur_rpc_behavior_spec.zig](behaviors/aur_rpc_behavior_spec.zig) | FR-1 | Info endpoint, multi-info, search, pkgbase resolution, error handling, std.http transport |
 | [package_info_behavior_spec.zig](behaviors/package_info_behavior_spec.zig) | FR-2 | Metadata display, multi-package, not-found exit code, --raw, --format |
-| [package_search_behavior_spec.zig](behaviors/package_search_behavior_spec.zig) | FR-3 | Search display, no-results exit 0, --by, --sort/--rsort, --raw, --literal, --format |
+| [package_search_behavior_spec.zig](behaviors/package_search_behavior_spec.zig) | FR-3 | Search display, no-results exit 0, regex terms, too short and too many results, --by, --sort/--rsort, --raw, --literal, --format |
 | [libalpm_behavior_spec.zig](behaviors/libalpm_behavior_spec.zig) | FR-4 | DB init, installed query, sync query, vercmp, version satisfaction, selective refresh, no libalpm installs |
 | [dependency_resolution_behavior_spec.zig](behaviors/dependency_resolution_behavior_spec.zig) | FR-5, FR-6, FR-7 | Recursive discovery, classification, cascade priority, fail-fast, versioned deps, cycle detection, buildorder display |
 | [git_clone_behavior_spec.zig](behaviors/git_clone_behavior_spec.zig) | FR-8 | Clone to cache, pkgbase resolution, idempotent clone, --recurse, --clean, AURDEST |

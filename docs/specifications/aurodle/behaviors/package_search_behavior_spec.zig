@@ -30,6 +30,53 @@ test "given search terms when no matches then exits 0 with no output" {
 // FR-3: Package Search — Should Have
 // ============================================================================
 
+test "given a regex term when searching then queries its longest literal and filters by the regex" {
+    // Given: AUR packages "python-foo-git" and "python-foo"
+    // When: `aurodle search '^python-.*-git$'` is executed
+    // Then: The AUR is queried with "python-"
+    //       Only "python-foo-git" is shown
+}
+
+test "given several terms when searching then queries the term with the longest literal" {
+    // Given: Terms "qt" and "foobar"
+    // When: `aurodle search qt foobar` is executed
+    // Then: The AUR is queried with "foobar"
+    //       Results match both terms
+}
+
+test "given no term with a literal of 2 characters when searching then fails before querying" {
+    // Given: Terms "^v" and "a|b"
+    // When: `aurodle search '^v' 'a|b'` is executed
+    // Then: No AUR request is made
+    //       "search term too short" is reported and the exit code is 1
+}
+
+test "given an invalid regex when searching then fails before querying" {
+    // Given: Term "lib(" has an unmatched parenthesis
+    // When: `aurodle search 'lib('` is executed
+    // Then: No AUR request is made
+    //       The invalid regex is reported and the exit code is 1
+}
+
+test "given --literal when searching then matches terms as substrings" {
+    // Given: Search term contains regex characters "lib++"
+    // When: `aurodle search --literal lib++` is executed
+    // Then: The AUR is queried with "lib++"
+    //       Results contain "lib++" in the name or description
+}
+
+test "given a query over the AUR result cap when searching then reports too many results" {
+    // Given: "vi" matches more than 5000 AUR packages
+    // When: `aurodle search vi` is executed
+    // Then: "too many package results" is reported and the exit code is 1
+}
+
+test "given --by provides when searching then sends the first term as-is" {
+    // Given: Term "libfoo.so" contains the regex character "."
+    // When: `aurodle search --by provides libfoo.so` is executed
+    // Then: The AUR is queried with "libfoo.so" unchanged
+}
+
 test "given --by maintainer when searching then searches by maintainer field" {
     // Given: A maintainer "someone" maintains AUR packages
     // When: `aurodle search --by maintainer someone` is executed
@@ -63,12 +110,6 @@ test "given --raw when searching then outputs raw JSON" {
 // ============================================================================
 // FR-3: Package Search — Nice to Have
 // ============================================================================
-
-test "given --literal when searching then disables regex" {
-    // Given: Search term contains regex characters "lib++"
-    // When: `aurodle search --literal lib++` is executed
-    // Then: Searches for literal "lib++" (not regex pattern)
-}
 
 test "given --format with custom string then uses format for output" {
     // Given: Packages match the query
