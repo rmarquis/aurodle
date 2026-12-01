@@ -117,6 +117,13 @@ test "SearchField roundtrip" {
     try std.testing.expectEqualStrings("name-desc", field.toQueryParam());
 }
 
+test "SearchField matchesSubstring only for name and name-desc" {
+    try std.testing.expect(aur.SearchField.name.matchesSubstring());
+    try std.testing.expect(aur.SearchField.name_desc.matchesSubstring());
+    try std.testing.expect(!aur.SearchField.maintainer.matchesSubstring());
+    try std.testing.expect(!aur.SearchField.provides.matchesSubstring());
+}
+
 test "SearchField fromString returns null for unknown" {
     try std.testing.expect(aur.SearchField.fromString("nonexistent") == null);
 }

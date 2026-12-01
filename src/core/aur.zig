@@ -72,6 +72,12 @@ pub const SearchField = enum {
         });
         return map.get(s);
     }
+
+    /// Whether the AUR matches the query as a substring of this field.
+    /// It matches the other fields' values exactly, ignoring case.
+    pub fn matchesSubstring(self: SearchField) bool {
+        return self == .name or self == .name_desc;
+    }
 };
 
 pub const Package = struct {

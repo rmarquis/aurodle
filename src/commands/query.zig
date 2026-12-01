@@ -68,13 +68,13 @@ pub fn info(self: *QueryContext, targets: []const []const u8) !ExitCode {
 // ── Search Command ───────────────────────────────────────────────────
 
 /// Search AUR and display the packages that match every term.
-/// Terms are regexes, or substrings with --literal. By name or name-desc,
-/// the AUR is queried with the longest literal run of any term, and every
-/// term filters the results. By any other field, the AUR matches the first
-/// term exactly, and the others filter by name or description.
+/// Terms are regexes, or substrings with --literal. When the AUR matches
+/// substrings, it is queried with the longest literal run of any term, and
+/// every term filters the results. Otherwise it matches the first term
+/// exactly, and the others filter by name or description.
 pub fn search(self: *QueryContext, terms: []const []const u8) !ExitCode {
     const by_field = self.flags.by orelse .name_desc;
-    const by_text = by_field == .name or by_field == .name_desc;
+    const by_text = by_field.matchesSubstring();
     const ec = self.stderr_color;
 
     var diag: search_term.Diagnostic = .{};
