@@ -2,8 +2,9 @@
 //! expressions, case-insensitive, or plain substrings with `literal`.
 //!
 //! The AUR only searches by substring, so a search is split in two: the
-//! AUR is queried with the longest literal run of one term (`pickQuery`),
-//! and every term then filters the results (`Filter`).
+//! AUR is queried with the longest literal run of one term, or of each of
+//! its top-level alternatives (`pickQuery`), and every term then filters
+//! the results (`Filter`).
 
 const std = @import("std");
 const c = @import("regex_c");
@@ -115,37 +116,96 @@ pub const Filter = struct {
     }
 };
 
-/// The AUR query for a search: the longest literal run among `texts`.
+/// The AUR queries for one term: its longest literal run, or the longest
+/// literal run of each of its top-level alternatives. The AUR results of
+/// all the queries are merged.
 pub const Query = struct {
-    /// The term the query comes from.
+    /// The term the queries come from.
     index: usize,
-    /// Owned by the caller.
-    text: []u8,
+    texts: []const []u8,
 
-    /// Whether the AUR accepts the query.
-    pub fn usable(self: Query) bool {
-        return self.text.len >= min_query_len;
+    pub fn deinit(self: Query, allocator: Allocator) void {
+        for (self.texts) |t| allocator.free(t);
+        allocator.free(self.texts);
+    }
+
+    fn shortest(self: Query) usize {
+        var len: usize = std.math.maxInt(usize);
+        for (self.texts) |t| len = @min(len, t.len);
+        return len;
+    }
+
+    /// Fewer requests first, then longer queries, which return fewer results.
+    fn betterThan(self: Query, other: Query) bool {
+        if (self.texts.len != other.texts.len) return self.texts.len < other.texts.len;
+        return self.shortest() > other.shortest();
     }
 };
 
-/// Pick the query from the term with the longest literal run, the first on
-/// ties. With `literal`, a term is its own literal run. `texts` is not empty.
-pub fn pickQuery(allocator: Allocator, texts: []const []const u8, literal: bool) !Query {
-    std.debug.assert(texts.len > 0);
-    var best: Query = .{ .index = 0, .text = try literalRun(allocator, texts[0], literal) };
-    errdefer allocator.free(best.text);
-    for (texts[1..], 1..) |text, i| {
-        const run = try literalRun(allocator, text, literal);
-        if (run.len > best.text.len) {
-            allocator.free(best.text);
-            best = .{ .index = i, .text = run };
-        } else allocator.free(run);
+/// Pick the queries of the term that needs the fewest, with the longest
+/// literal runs, the first on ties. Null when no term has a literal run of
+/// `min_query_len` in each alternative. With `literal`, a term is its own
+/// query. Owned by the caller.
+pub fn pickQuery(allocator: Allocator, texts: []const []const u8, literal: bool) !?Query {
+    var best: ?Query = null;
+    errdefer if (best) |b| b.deinit(allocator);
+    for (texts, 0..) |text, i| {
+        const q = try termQuery(allocator, text, i, literal);
+        if (q.shortest() < min_query_len or (best != null and !q.betterThan(best.?))) {
+            q.deinit(allocator);
+            continue;
+        }
+        if (best) |b| b.deinit(allocator);
+        best = q;
     }
     return best;
 }
 
-fn literalRun(allocator: Allocator, text: []const u8, literal: bool) ![]u8 {
-    return if (literal) allocator.dupe(u8, text) else longestLiteral(allocator, text);
+fn termQuery(allocator: Allocator, text: []const u8, index: usize, literal: bool) !Query {
+    var whole = [_][]const u8{text};
+    const branches: []const []const u8 = if (literal) &whole else try alternatives(allocator, text);
+    defer if (!literal) allocator.free(branches);
+
+    const queries = try allocator.alloc([]u8, branches.len);
+    var count: usize = 0;
+    errdefer {
+        for (queries[0..count]) |t| allocator.free(t);
+        allocator.free(queries);
+    }
+    for (branches) |branch| {
+        queries[count] = if (literal) try allocator.dupe(u8, branch) else try longestLiteral(allocator, branch);
+        count += 1;
+    }
+    return .{ .index = index, .texts = queries };
+}
+
+/// The top-level alternatives of the extended regex `pattern`: the pattern
+/// itself when it has no `|` outside groups and bracket expressions.
+fn alternatives(allocator: Allocator, pattern: []const u8) ![]const []const u8 {
+    var list: std.ArrayList([]const u8) = .empty;
+    errdefer list.deinit(allocator);
+    var depth: usize = 0;
+    var start: usize = 0;
+    var i: usize = 0;
+    while (i < pattern.len) {
+        switch (pattern[i]) {
+            '\\' => i += 1,
+            '[' => {
+                i = skipBracket(pattern, i);
+                continue;
+            },
+            '(' => depth += 1,
+            ')' => depth -|= 1,
+            '|' => if (depth == 0) {
+                try list.append(allocator, pattern[start..i]);
+                start = i + 1;
+            },
+            else => {},
+        }
+        i += 1;
+    }
+    try list.append(allocator, pattern[start..]);
+    return list.toOwnedSlice(allocator);
 }
 
 /// The longest run of characters that every match of the extended regex
@@ -318,27 +378,39 @@ test "longestLiteral keeps multibyte characters whole" {
     try expectLiteral("é+tude", "étude");
 }
 
-test "pickQuery takes the longest literal, the first on ties" {
+fn expectQuery(texts: []const []const u8, literal: bool, index: usize, expected: []const []const u8) !void {
     const a = std.testing.allocator;
-    const q = try pickQuery(a, &.{ "qt", "^foobar", "bazqux" }, false);
-    defer a.free(q.text);
-    try std.testing.expectEqual(@as(usize, 1), q.index);
-    try std.testing.expectEqualStrings("foobar", q.text);
+    const q = (try pickQuery(a, texts, literal)).?;
+    defer q.deinit(a);
+    try std.testing.expectEqual(index, q.index);
+    try std.testing.expectEqual(expected.len, q.texts.len);
+    for (expected, q.texts) |e, t| try std.testing.expectEqualStrings(e, t);
+}
+
+test "pickQuery takes the longest literal, the first on ties" {
+    try expectQuery(&.{ "qt", "^foobar", "bazqux" }, false, 1, &.{"foobar"});
 }
 
 test "pickQuery with literal uses the terms as-is" {
-    const a = std.testing.allocator;
-    const q = try pickQuery(a, &.{ "lib++", "x" }, true);
-    defer a.free(q.text);
-    try std.testing.expectEqualStrings("lib++", q.text);
-    try std.testing.expect(q.usable());
+    try expectQuery(&.{ "x", "lib++" }, true, 1, &.{"lib++"});
 }
 
-test "pickQuery reports a query under the AUR minimum as unusable" {
+test "pickQuery queries each top-level alternative" {
+    try expectQuery(&.{"firefox-nightly$|^chromium-dev"}, false, 0, &.{ "firefox-nightly", "chromium-dev" });
+}
+
+test "pickQuery does not split alternatives in groups or brackets" {
+    try expectQuery(&.{"(a|b)cde[|]"}, false, 0, &.{"cde"});
+}
+
+test "pickQuery prefers fewer requests to longer queries" {
+    try expectQuery(&.{ "foobarbaz|quxquux", "abc" }, false, 1, &.{"abc"});
+}
+
+test "pickQuery is null when no term has a usable query in each alternative" {
     const a = std.testing.allocator;
-    const q = try pickQuery(a, &.{ "^v", "a|b" }, false);
-    defer a.free(q.text);
-    try std.testing.expect(!q.usable());
+    try std.testing.expectEqual(@as(?Query, null), try pickQuery(a, &.{ "^v", "vim|x", "a.b" }, false));
+    try std.testing.expectEqual(@as(?Query, null), try pickQuery(a, &.{"x"}, true));
 }
 
 test "Filter matches every term against name or description, ignoring case" {

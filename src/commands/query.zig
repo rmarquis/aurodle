@@ -87,24 +87,33 @@ pub fn search(self: *QueryContext, terms: []const []const u8) !ExitCode {
     };
     defer filter.deinit();
 
-    const query: ?search_term.Query = if (by_text) try search_term.pickQuery(self.allocator, terms, self.flags.literal) else null;
-    defer if (query) |q| self.allocator.free(q.text);
-    if (query) |q| if (!q.usable()) {
-        self.err_writer.print("{s}error:{s} search term too short: '{s}'\n", .{ ec.red, ec.reset, terms[q.index] });
-        return .general_error;
-    };
+    const query: ?search_term.Query = if (by_text)
+        try search_term.pickQuery(self.allocator, terms, self.flags.literal) orelse {
+            self.err_writer.print("{s}error:{s} search term too short: '{s}'\n", .{ ec.red, ec.reset, terms[0] });
+            return .general_error;
+        }
+    else
+        null;
+    defer if (query) |q| q.deinit(self.allocator);
+    const first = [_][]const u8{terms[0]};
+    const queries: []const []const u8 = if (query) |q| q.texts else &first;
 
-    const packages = self.aur_client.search(if (query) |q| q.text else terms[0], by_field) catch |err| {
-        printError(err, self.err_writer, ec);
-        return .general_error;
-    };
-    defer self.allocator.free(packages);
-
+    // A package found by several queries is listed once.
+    var seen: std.StringHashMapUnmanaged(void) = .empty;
+    defer seen.deinit(self.allocator);
     var filtered: std.ArrayList(*aur.Package) = .empty;
     defer filtered.deinit(self.allocator);
-    for (packages) |pkg| {
-        if (try filter.matchesAll(pkg.name, pkg.description, by_field == .name)) {
-            try filtered.append(self.allocator, pkg);
+    for (queries) |text| {
+        const packages = self.aur_client.search(text, by_field) catch |err| {
+            printError(err, self.err_writer, ec);
+            return .general_error;
+        };
+        defer self.allocator.free(packages);
+        for (packages) |pkg| {
+            if ((try seen.getOrPut(self.allocator, pkg.name)).found_existing) continue;
+            if (try filter.matchesAll(pkg.name, pkg.description, by_field == .name)) {
+                try filtered.append(self.allocator, pkg);
+            }
         }
     }
 
