@@ -159,6 +159,10 @@ use.
 	Reduce output verbosity. For *search*, shows only package names; for
 	*buildorder*, only the packages to build.
 
+*--*
+	End the options: every argument after it is a target, even one
+	starting with *-*.
+
 ## Build options
 
 *--noconfirm*
