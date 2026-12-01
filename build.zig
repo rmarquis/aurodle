@@ -40,12 +40,21 @@ pub fn build(b: *std.Build) void {
     alpm_translate_c.linkSystemLibrary("alpm", .{});
     const alpm_c_module = alpm_translate_c.createModule();
 
+    // libc's POSIX regex, for search terms.
+    const regex_c_module = b.addTranslateC(.{
+        .root_source_file = b.path("src/core/regex_c.h"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    }).createModule();
+
     const core_mod = b.addModule("core", .{
         .root_source_file = b.path("src/core/root.zig"),
         .target = target,
         .link_libc = true,
         .imports = &.{
             .{ .name = "alpm_c", .module = alpm_c_module },
+            .{ .name = "regex_c", .module = regex_c_module },
         },
     });
     core_mod.linkSystemLibrary("alpm", .{});

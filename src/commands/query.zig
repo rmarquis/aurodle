@@ -6,6 +6,7 @@ const registry_mod = @import("core").registry;
 const devel = @import("core").devel;
 const pacman_mod = @import("core").pacman;
 const alpm = @import("core").alpm;
+const search_term = @import("core").search_term;
 const types = @import("types.zig");
 const query_ctx = @import("query_context.zig");
 const build_ctx = @import("build_context.zig");
@@ -66,27 +67,45 @@ pub fn info(self: *QueryContext, targets: []const []const u8) !ExitCode {
 
 // ── Search Command ───────────────────────────────────────────────────
 
-/// Search AUR and display matching packages.
-/// When multiple terms are given, the AUR is queried with the first term and
-/// remaining terms are filtered client-side (intersection / AND semantics).
+/// Search AUR and display the packages that match every term.
+/// Terms are regexes, or substrings with --literal. By name or name-desc,
+/// the AUR is queried with the longest literal run of any term, and every
+/// term filters the results. By any other field, the AUR matches the first
+/// term exactly, and the others filter by name or description.
 pub fn search(self: *QueryContext, terms: []const []const u8) !ExitCode {
     const by_field = self.flags.by orelse .name_desc;
-    const packages = self.aur_client.search(terms[0], by_field) catch |err| {
-        printError(err, self.err_writer, self.stderr_color);
+    const by_text = by_field == .name or by_field == .name_desc;
+    const ec = self.stderr_color;
+
+    var diag: search_term.Diagnostic = .{};
+    var filter = search_term.Filter.init(self.allocator, if (by_text) terms else terms[1..], self.flags.literal, &diag) catch |err| switch (err) {
+        error.InvalidRegex => {
+            self.err_writer.print("{s}error:{s} invalid regex '{s}': {s}\n", .{ ec.red, ec.reset, diag.term, diag.message() });
+            return .general_error;
+        },
+        else => |e| return e,
+    };
+    defer filter.deinit();
+
+    const query: ?search_term.Query = if (by_text) try search_term.pickQuery(self.allocator, terms, self.flags.literal) else null;
+    defer if (query) |q| self.allocator.free(q.text);
+    if (query) |q| if (!q.usable()) {
+        self.err_writer.print("{s}error:{s} search term too short: '{s}'\n", .{ ec.red, ec.reset, terms[q.index] });
+        return .general_error;
+    };
+
+    const packages = self.aur_client.search(if (query) |q| q.text else terms[0], by_field) catch |err| {
+        printError(err, self.err_writer, ec);
         return .general_error;
     };
     defer self.allocator.free(packages);
 
-    // Filter client-side so every additional term must appear in name or description.
     var filtered: std.ArrayList(*aur.Package) = .empty;
     defer filtered.deinit(self.allocator);
-    outer: for (packages) |pkg| {
-        for (terms[1..]) |term| {
-            const in_name = std.ascii.findIgnoreCase(pkg.name, term) != null;
-            const in_desc = if (pkg.description) |d| std.ascii.findIgnoreCase(d, term) != null else false;
-            if (!in_name and !in_desc) continue :outer;
+    for (packages) |pkg| {
+        if (try filter.matchesAll(pkg.name, pkg.description, by_field == .name)) {
+            try filtered.append(self.allocator, pkg);
         }
-        try filtered.append(self.allocator, pkg);
     }
 
     if (filtered.items.len == 0) {

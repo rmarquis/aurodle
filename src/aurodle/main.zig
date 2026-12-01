@@ -257,6 +257,8 @@ fn parseArgs(args: []const []const u8, storage: *ArgStorage) ParseError!ParsedCo
                     count += 1;
                 }
                 flags.ignore = ignore_buf[0..count];
+            } else if (std.mem.eql(u8, arg, "--literal")) {
+                flags.literal = true;
             } else if (std.mem.eql(u8, arg, "--by")) {
                 i += 1;
                 if (i >= args.len) return ParseError.MissingArgument;
@@ -397,6 +399,7 @@ fn printHelp() void {
         \\                         without installing)
         \\
         \\Search options:
+        \\  --literal              Match terms as substrings, not regexes
         \\  --by <field>           Search by: name, name-desc, maintainer
         \\  --sort <field>         Sort by: name, votes, popularity
         \\  --rsort <field>        Reverse sort
@@ -447,6 +450,13 @@ test "parseArgs: search with --by flag" {
     try std.testing.expectEqual(Operation.search, parsed.operation);
     try std.testing.expect(parsed.flags.by != null);
     try std.testing.expectEqual(aur.SearchField.maintainer, parsed.flags.by.?);
+}
+
+test "parseArgs: search with --literal" {
+    var buf: ArgStorage = .{};
+    const parsed = try parseArgs(&.{ "search", "--literal", "lib++" }, &buf);
+    try std.testing.expect(parsed.flags.literal);
+    try std.testing.expectEqualStrings("lib++", parsed.targets[0]);
 }
 
 test "parseArgs: empty args shows help" {

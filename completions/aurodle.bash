@@ -9,7 +9,7 @@ _aurodle() {
     local build_opts="--noconfirm --noshow --needed --rebuild --asdeps --asexplicit --chroot --ignore"
     local clone_opts="--recurse"
     local clean_opts="--all --noconfirm"
-    local search_opts="--by --sort --rsort"
+    local search_opts="--literal --by --sort --rsort"
 
     # Find the command (first non-option argument)
     local cmd=""

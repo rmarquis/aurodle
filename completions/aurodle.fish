@@ -93,6 +93,7 @@ end
 
 # Search options
 for cmd in search
+    complete -c aurodle -n "__aurodle_using_subcommand $cmd" -l literal -d 'Match terms as substrings, not regexes'
     complete -c aurodle -n "__aurodle_using_subcommand $cmd" -l by -d 'Search by field' -xa 'name name-desc depends makedepends checkdepends optdepends maintainer submitter provides conflicts replaces keywords groups comaintainers'
     complete -c aurodle -n "__aurodle_using_subcommand $cmd" -l sort -d 'Sort results' -xa 'name votes popularity'
     complete -c aurodle -n "__aurodle_using_subcommand $cmd" -l rsort -d 'Reverse sort' -xa 'name votes popularity'

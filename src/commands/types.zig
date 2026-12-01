@@ -32,6 +32,8 @@ pub const Flags = struct {
     all: bool = false,
     recurse: bool = false,
     chroot: bool = false,
+    /// Match search terms as substrings, not regexes.
+    literal: bool = false,
     by: ?aur.SearchField = null,
     sort: ?SortField = null,
     rsort: ?SortField = null,

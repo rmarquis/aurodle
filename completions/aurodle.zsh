@@ -93,6 +93,7 @@ _aurodle() {
             ;;
         search)
             _arguments -s \
+                '--literal[Match terms as substrings, not regexes]' \
                 '--by[Search by field]:field:_aurodle_search_fields' \
                 '--sort[Sort results]:field:_aurodle_sort_fields' \
                 '--rsort[Reverse sort results]:field:_aurodle_sort_fields' \
