@@ -48,8 +48,9 @@ use.
 	are highlighted.
 
 	The AUR is queried with the longest literal run of any term, so at
-	least one term needs a run of 2 characters. A query matching more
-	than 5000 packages fails.
+	least one term needs a run of 2 characters. A term with a top-level
+	*|* is queried once per alternative, each needing such a run. A query
+	matching more than 5000 packages fails.
 
 *info* <target>...
 	Display detailed information for _target(s)_ from the AUR.

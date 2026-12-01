@@ -44,9 +44,16 @@ test "given several terms when searching then queries the term with the longest 
     //       Results match both terms
 }
 
+test "given a term with a top-level alternation when searching then queries each alternative" {
+    // Given: AUR packages "vim-plug" and "neovim-plug"
+    // When: `aurodle search 'vim-plug$|neovim-plug$'` is executed
+    // Then: The AUR is queried with "vim-plug" and with "neovim-plug"
+    //       Each package is shown once
+}
+
 test "given no term with a literal of 2 characters when searching then fails before querying" {
-    // Given: Terms "^v" and "a|b"
-    // When: `aurodle search '^v' 'a|b'` is executed
+    // Given: Terms "^v" and "vim|x"
+    // When: `aurodle search '^v' 'vim|x'` is executed
     // Then: No AUR request is made
     //       "search term too short" is reported and the exit code is 1
 }
