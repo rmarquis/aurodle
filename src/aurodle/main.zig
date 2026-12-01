@@ -213,12 +213,17 @@ fn parseArgs(args: []const []const u8, storage: *ArgStorage) ParseError!ParsedCo
     var flags = cmd_types.Flags{};
     const operation = Operation.fromString(args[0]) orelse return ParseError.UnknownCommand;
     var target_count: usize = 0;
+    // After "--", every argument is a target, even one starting with '-'.
+    var options_ended = false;
     var i: usize = 1;
 
     while (i < args.len) : (i += 1) {
         const arg = args[i];
+        const is_option = !options_ended and arg.len > 1 and arg[0] == '-';
 
-        if (std.mem.startsWith(u8, arg, "--")) {
+        if (is_option and std.mem.eql(u8, arg, "--")) {
+            options_ended = true;
+        } else if (is_option and arg[1] == '-') {
             if (std.mem.eql(u8, arg, "--help")) {
                 flags.help = true;
             } else if (std.mem.eql(u8, arg, "--noconfirm")) {
@@ -277,7 +282,7 @@ fn parseArgs(args: []const []const u8, storage: *ArgStorage) ParseError!ParsedCo
             } else {
                 return ParseError.UnknownFlag;
             }
-        } else if (arg.len > 1 and arg[0] == '-') {
+        } else if (is_option) {
             // Short flags
             for (arg[1..]) |ch| {
                 switch (ch) {
@@ -457,6 +462,23 @@ test "parseArgs: search with --literal" {
     const parsed = try parseArgs(&.{ "search", "--literal", "lib++" }, &buf);
     try std.testing.expect(parsed.flags.literal);
     try std.testing.expectEqualStrings("lib++", parsed.targets[0]);
+}
+
+test "parseArgs: arguments after -- are targets" {
+    var buf: ArgStorage = .{};
+    const parsed = try parseArgs(&.{ "search", "-q", "--", "-git$", "--by" }, &buf);
+    try std.testing.expect(parsed.flags.quiet);
+    try std.testing.expect(parsed.flags.by == null);
+    try std.testing.expectEqual(@as(usize, 2), parsed.targets.len);
+    try std.testing.expectEqualStrings("-git$", parsed.targets[0]);
+    try std.testing.expectEqualStrings("--by", parsed.targets[1]);
+}
+
+test "parseArgs: a second -- is a target" {
+    var buf: ArgStorage = .{};
+    const parsed = try parseArgs(&.{ "info", "--", "--" }, &buf);
+    try std.testing.expectEqual(@as(usize, 1), parsed.targets.len);
+    try std.testing.expectEqualStrings("--", parsed.targets[0]);
 }
 
 test "parseArgs: empty args shows help" {
