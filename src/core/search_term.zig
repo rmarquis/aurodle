@@ -13,6 +13,13 @@ const Allocator = std.mem.Allocator;
 /// The AUR rejects shorter search arguments.
 pub const min_query_len = 2;
 
+/// Match with the user's character set, as pacman does, so that case is
+/// ignored beyond ASCII. Without it, libc stays in the "C" locale. Call
+/// once at startup.
+pub fn useUserLocale() void {
+    _ = c.setlocale(c.LC_CTYPE, "");
+}
+
 /// Storage for a compiled regex. `regex_t` translates to an opaque type,
 /// so its size is unknown to Zig: it is 64 bytes on glibc and musl.
 const RegexStorage = struct {
@@ -436,4 +443,13 @@ test "Filter reports an invalid regex" {
     try std.testing.expectError(error.InvalidRegex, Filter.init(std.testing.allocator, &.{ "ok", "a(b" }, false, &diag));
     try std.testing.expectEqualStrings("a(b", diag.term);
     try std.testing.expect(diag.message().len > 0);
+}
+
+test "Filter ignores case beyond ASCII in a UTF-8 locale" {
+    if (c.setlocale(c.LC_CTYPE, "C.UTF-8") == null) return error.SkipZigTest;
+    defer _ = c.setlocale(c.LC_CTYPE, "C");
+    var diag: Diagnostic = .{};
+    var f = try Filter.init(std.testing.allocator, &.{"FRANÇAIS"}, false, &diag);
+    defer f.deinit();
+    try std.testing.expect(try f.matchesAll("dict-français", null, false));
 }

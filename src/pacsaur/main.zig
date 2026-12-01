@@ -19,6 +19,7 @@ const version_string = @import("build_options").version;
 
 pub fn main(init: std.process.Init) u8 {
     utils.global_io = init.io;
+    core.search_term.useUserLocale();
     defer utils.flushStdout();
 
     return run(init.gpa, init.io, init.minimal.args) catch |err| {

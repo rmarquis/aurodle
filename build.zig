@@ -40,7 +40,7 @@ pub fn build(b: *std.Build) void {
     alpm_translate_c.linkSystemLibrary("alpm", .{});
     const alpm_c_module = alpm_translate_c.createModule();
 
-    // libc's POSIX regex, for search terms.
+    // libc's POSIX regex and its locale, for search terms.
     const regex_c_module = b.addTranslateC(.{
         .root_source_file = b.path("src/core/regex_c.h"),
         .target = target,

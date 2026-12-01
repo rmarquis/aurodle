@@ -16,6 +16,7 @@ const version_string = build_options.version;
 pub fn main(init: std.process.Init) u8 {
     const allocator = init.gpa;
     utils.global_io = init.io;
+    @import("core").search_term.useUserLocale();
     defer utils.flushStdout();
 
     const result = run(allocator, init.io, init.minimal.args) catch |err| {
