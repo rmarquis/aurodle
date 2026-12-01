@@ -13,6 +13,8 @@ pub const AurError = error{
     NetworkError,
     RateLimited,
     ApiError,
+    /// The search matched more packages than the AUR returns (5000).
+    TooManyResults,
     MalformedResponse,
 };
 
@@ -328,6 +330,9 @@ pub const Client = struct {
         if (response.@"error") |err_msg| {
             if (std.mem.indexOf(u8, err_msg, "Too many requests") != null) {
                 return error.RateLimited;
+            }
+            if (std.mem.indexOf(u8, err_msg, "Too many package results") != null) {
+                return error.TooManyResults;
             }
             return error.ApiError;
         }

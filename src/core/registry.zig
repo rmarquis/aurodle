@@ -435,7 +435,7 @@ pub fn RegistryImpl(comptime PacmanT: type, comptime AurClientT: type) type {
                 // that means no usable provider, not a failure. Network and
                 // rate-limit errors must propagate, or the dependency would be
                 // reported as unresolvable.
-                error.ApiError => return null,
+                error.ApiError, error.TooManyResults => return null,
                 else => |e| return e,
             };
             defer self.allocator.free(found);

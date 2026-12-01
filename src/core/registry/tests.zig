@@ -467,6 +467,21 @@ test "resolve treats an AUR-rejected provider search as not found" {
     try testing.expectEqual(Source.unknown, res.source);
 }
 
+test "resolve treats a provider search over the AUR result cap as not found" {
+    var pm = MockPacman.initEmpty();
+    defer pm.deinitMock();
+
+    var ac = MockAurClient.initEmpty();
+    defer ac.deinitMock();
+    ac.search_error = error.TooManyResults;
+
+    var reg = TestRegistry.init(testing.allocator, &pm, &ac);
+    defer reg.deinit();
+
+    const res = try reg.resolve("x");
+    try testing.expectEqual(Source.unknown, res.source);
+}
+
 test "resolve does not error on package not found" {
     var pm = MockPacman.initEmpty();
     defer pm.deinitMock();

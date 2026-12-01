@@ -135,7 +135,7 @@ pub fn handleResolveError(err: anyerror, unresolved: ?plan_mod.Unresolved, err_w
     } else if (err == error.IgnoredDependency) {
         err_writer.print("{s}error:{s} a required dependency is in the ignore list\n", .{ ec.red, ec.reset });
     } else if (err == error.NetworkError or err == error.RateLimited or
-        err == error.ApiError or err == error.MalformedResponse)
+        err == error.ApiError or err == error.TooManyResults or err == error.MalformedResponse)
     {
         printError(err, err_writer, ec);
     } else {
@@ -165,6 +165,7 @@ pub fn printError(err: anytype, err_writer: ErrWriter, ec: color.Style) void {
         error.NetworkError => err_writer.print("{s}error:{s} failed to connect to AUR\n", .{ ec.red, ec.reset }),
         error.RateLimited => err_writer.print("{s}error:{s} AUR rate limit exceeded. Wait and retry.\n", .{ ec.red, ec.reset }),
         error.ApiError => err_writer.print("{s}error:{s} AUR returned an error\n", .{ ec.red, ec.reset }),
+        error.TooManyResults => err_writer.print("{s}error:{s} too many package results\n", .{ ec.red, ec.reset }),
         error.MalformedResponse => err_writer.print("{s}error:{s} received malformed response from AUR\n", .{ ec.red, ec.reset }),
         else => err_writer.print("{s}error:{s} {}\n", .{ ec.red, ec.reset, err }),
     }

@@ -72,6 +72,18 @@ test "parse rate limit response returns RateLimited" {
     try std.testing.expectError(error.RateLimited, Client.checkError(response));
 }
 
+test "parse result cap response returns TooManyResults" {
+    const fixture =
+        \\{"version":5,"type":"error","resultcount":0,"results":[],"error":"Too many package results."}
+    ;
+
+    var client = Client.init(std.testing.allocator);
+    defer client.deinit();
+
+    const response = try client.parseResponse(fixture);
+    try std.testing.expectError(error.TooManyResults, Client.checkError(response));
+}
+
 test "malformed JSON returns MalformedResponse" {
     var client = Client.init(std.testing.allocator);
     defer client.deinit();
