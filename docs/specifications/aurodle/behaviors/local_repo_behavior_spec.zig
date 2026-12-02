@@ -90,3 +90,28 @@ test "given build isolation when one package fails then others still build" {
     //       A's failure does not prevent B's build
     //       Repository only contains successfully built packages
 }
+
+test "given a run holding the lock when another changing command starts then it fails at once" {
+    // Given: `aurodle sync foo` is running and holds the lock
+    // When: `aurodle build bar` or `pacsaur -S bar` is started
+    // Then: It prints "another aurodle or pacsaur is running"
+    //       Exit code is 1, and nothing was cloned, built or added
+}
+
+test "given a run holding the lock when a read-only command starts then it runs" {
+    // Given: `aurodle sync foo` is running and holds the lock
+    // When: `aurodle search bar` or `aurodle outdated` is started
+    // Then: It runs normally
+}
+
+test "given --devel when outdated starts then it takes the lock" {
+    // Given: `aurodle sync foo` is running and holds the lock
+    // When: `aurodle outdated --devel` is started
+    // Then: It fails at once, since it runs makepkg in the clones
+}
+
+test "given a run killed while holding the lock when the next run starts then it gets the lock" {
+    // Given: An aurodle run was killed with SIGKILL during a build
+    // When: `aurodle sync foo` is started
+    // Then: It takes the lock and runs; no stale lock file blocks it
+}

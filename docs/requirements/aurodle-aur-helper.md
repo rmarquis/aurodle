@@ -365,6 +365,7 @@ This document is a living specification: it describes aurodle's current behavior
 - **Atomic repository updates**: Repository database is only modified through `repo-add` and `repo-remove`
 - **Build isolation**: A failed build for one package must not prevent building remaining packages that don't depend on it
 - **Interrupted review**: An interrupted run leaves clones at the version last accepted, so the next run shows the same diff
+- **Single writer**: Only one aurodle or pacsaur run at a time may change the local repository or the clones. A command that would change them (sync, build, upgrade, clean, clone, and outdated with `--devel`) fails at once with "another aurodle or pacsaur is running" while another holds the lock. Read-only commands (info, search, show, resolve, buildorder, outdated, status) never take the lock. The lock is released when the process exits, however it exits
 
 ### NFR-3: Security
 
@@ -499,6 +500,8 @@ This document is a living specification: it describes aurodle's current behavior
 13. **Review after confirmation**: The plan is confirmed before cloning, and the review happens after fetching, so the review can show exactly what will be built. AUR commits are applied only after the review, so an interrupted run shows the same diff again. See FR-10 and FR-11.
 
 14. **Clean chroot builds**: Follow aurutils. The chroot's own `pacman.conf` includes the local repository; arch-nspawn bind-mounts `file://` repositories read-only, so makepkg in the chroot resolves AUR dependencies itself. Injecting built packages with `makechrootpkg -I` was dropped: it could not provide dependencies of dependencies or AUR packages built in earlier runs. The configuration is generated once and left for the user to edit, as with aurutils. See FR-9.
+
+15. **Concurrency lock**: An exclusive `flock` on `aurodle.lock` in the cache root, taken without waiting. The kernel drops the lock when the process ends, so a crash or kill leaves no stale lock to remove, unlike pacman's `db.lck`. Failing at once rather than waiting keeps a forgotten run in another terminal visible. The lock is per user: the cache root is. See NFR-2.
 
 ## Traceability Matrix
 

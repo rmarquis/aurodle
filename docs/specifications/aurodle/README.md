@@ -41,7 +41,7 @@ Executable test specifications defining the formal contracts, expected behaviors
 | [sync_workflow_behavior_spec.zig](behaviors/sync_workflow_behavior_spec.zig) | FR-10 | Full workflow, review, confirmation, install targets only, --asdeps, --noconfirm, --noshow, --ignore |
 | [outdated_upgrade_behavior_spec.zig](behaviors/outdated_upgrade_behavior_spec.zig) | FR-12, FR-13 | Outdated detection, version comparison, --devel VCS check, upgrade workflow, --rebuild, filter by targets |
 | [cache_cleanup_behavior_spec.zig](behaviors/cache_cleanup_behavior_spec.zig) | FR-18 | Stale clone/log detection, size display, confirmation prompt, --noconfirm, --quiet |
-| [local_repo_behavior_spec.zig](behaviors/local_repo_behavior_spec.zig) | FR-14, NFR-2 | Auto-create, repo-add -R, valid pacman repo, config check, atomic updates, build isolation |
+| [local_repo_behavior_spec.zig](behaviors/local_repo_behavior_spec.zig) | FR-14, NFR-2 | Auto-create, repo-add -R, valid pacman repo, config check, atomic updates, build isolation, single writer lock |
 | [cli_options_behavior_spec.zig](behaviors/cli_options_behavior_spec.zig) | FR-15, FR-16, NFR-3, NFR-4 | Help, version, unknown commands, exit codes, security review, root rejection, signal handling, sudo |
 
 ## Property Specifications
