@@ -34,10 +34,6 @@ Capture makepkg output to `~/.cache/aurodle/logs/<pkgbase>.log` while still disp
 
 Remove makedepends after a successful build. Mostly moot with `--chroot`.
 
-## Clean SIGINT handling
-
-On Ctrl+C, abandon the current operation cleanly: keep completed builds and repo-adds, terminate the in-progress build, and make sure its partial output is not added to the repository.
-
 ## Repository integrity check
 
 Validate the local repository on startup, for example database entries whose package file is missing (`clean` already removes these).

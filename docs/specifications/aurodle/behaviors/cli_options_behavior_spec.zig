@@ -129,6 +129,26 @@ test "given SIGINT during build when handling signal then abandons cleanly" {
     //       Aurodle exits with code 130 (128 + SIGINT)
 }
 
+test "given SIGINT while makepkg compresses a package then the partial file is removed" {
+    // Given: makepkg is writing foo-1-1-x86_64.pkg.tar.zst into PKGDEST
+    // When: User presses Ctrl+C
+    // Then: The half-written file is deleted
+    //       The next `aurodle sync foo` builds foo again, not "already built"
+}
+
+test "given SIGINT after makepkg succeeded then the package is still added" {
+    // Given: makepkg for foo exited 0, bar is next in the build order
+    // When: User presses Ctrl+C before bar's build starts
+    // Then: foo is added to the repository
+    //       bar is not built; nothing is installed; exit code is 130
+}
+
+test "given SIGINT at a prompt then aurodle exits at once" {
+    // Given: aurodle waits at the "Proceed with build?" prompt
+    // When: User presses Ctrl+C
+    // Then: aurodle exits immediately, as by default
+}
+
 // ============================================================================
 // FR-16: Privilege Escalation — Should Have
 // ============================================================================

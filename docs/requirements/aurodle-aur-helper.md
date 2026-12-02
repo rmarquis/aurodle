@@ -169,6 +169,7 @@ This document is a living specification: it describes aurodle's current behavior
 - Build output is displayed in real time
 - When a build produces multiple packages (split packages), all are added to the repository
 - A failed build skips every remaining package that depends on it, but other packages still build. If makepkg is killed by a signal, the build loop stops
+- Ctrl+C during the build phase stops it cleanly: makepkg gets SIGINT from the terminal and stops, packages built and added before it stay in the repository, nothing is installed, and the files the interrupted build wrote to `$PKGDEST` are removed. makepkg writes packages straight into `$PKGDEST` and leaves a half-written one there when interrupted, which the next run would otherwise take as built and add to the repository. Outside the build phase, Ctrl+C exits at once, as before
 - Reports build failures with the makepkg exit code
 - Skips packages whose built files already exist in `$PKGDEST` (checked via `makepkg --packagelist`)
 - VCS packages build in two passes: `makepkg --nobuild` runs `pkgver()`, then the build is skipped if that version is already in the repository, otherwise `makepkg --noextract --holdver` builds it
@@ -365,6 +366,7 @@ This document is a living specification: it describes aurodle's current behavior
 - **Atomic repository updates**: Repository database is only modified through `repo-add` and `repo-remove`
 - **Build isolation**: A failed build for one package must not prevent building remaining packages that don't depend on it
 - **Interrupted review**: An interrupted run leaves clones at the version last accepted, so the next run shows the same diff
+- **Interrupted build**: Ctrl+C during a build leaves no partial package in the repository directory (see FR-9)
 - **Single writer**: Only one aurodle or pacsaur run at a time may change the local repository or the clones. A command that would change them (sync, build, upgrade, clean, clone, and outdated with `--devel`) fails at once with "another aurodle or pacsaur is running" while another holds the lock. Read-only commands (info, search, show, resolve, buildorder, outdated, status) never take the lock. The lock is released when the process exits, however it exits
 
 ### NFR-3: Security
@@ -378,7 +380,7 @@ This document is a living specification: it describes aurodle's current behavior
 ### NFR-4: Usability
 
 - **Error format**: pacman-style `error:` and `warning:` prefixes
-- **Exit codes**: 0 = success, 1 = operational error, 2 = usage/configuration error, 3 = build failed, 128 = a build was killed by a signal
+- **Exit codes**: 0 = success, 1 = operational error, 2 = usage/configuration error, 3 = build failed, 128 = a build was killed by a signal, 130 = interrupted by Ctrl+C during the build phase
 - **Colored output**: Enabled by pacman.conf `Color` on a terminal; disabled by `NO_COLOR` or `TERM=dumb`
 - **Upfront prompting**: Conflict, provider, and plan confirmation prompts all come before any clone or build; the review comes before any build. No prompts during builds
 
