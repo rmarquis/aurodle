@@ -38,6 +38,10 @@ Remove makedepends after a successful build. Mostly moot with `--chroot`.
 
 Validate the local repository on startup, for example database entries whose package file is missing (`clean` already removes these).
 
+## Check reused package files
+
+A build killed outright (SIGKILL, terminal closed, power loss) while makepkg compresses a package leaves a half-written file in `$PKGDEST`; Ctrl+C already removes it. The next run takes that file for built and adds it to the repository. Before reusing a package file, compare its size with the database's `%CSIZE%` when the database lists it, or test-read it with `bsdtar -t` when it does not, and rebuild it if damaged.
+
 ## Structured error messages
 
 A consistent `error: <category>: <issue>` structure with context and a suggested fix, and a parseable log output format.
