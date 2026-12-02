@@ -11,6 +11,7 @@ pub const chroot = @import("chroot.zig");
 pub const dep_spec = @import("dep_spec.zig");
 pub const devel = @import("devel.zig");
 pub const git = @import("git.zig");
+pub const interrupt = @import("interrupt.zig");
 pub const lock = @import("lock.zig");
 pub const makepkg = @import("makepkg.zig");
 pub const pacman = @import("pacman.zig");

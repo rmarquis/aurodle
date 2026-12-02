@@ -13,6 +13,7 @@ const color = @import("ui").color;
 const types = @import("types.zig");
 const build_ctx = @import("build_context.zig");
 const chroot = @import("core").chroot;
+const interrupt = @import("core").interrupt;
 
 const BuildContext = build_ctx.BuildContext;
 const BuildResult = types.BuildResult;
@@ -118,6 +119,27 @@ fn existingPaths(allocator: Allocator, list: []const []const u8, since: ?i96) !?
         return null;
     }
     return try paths.toOwnedSlice(allocator);
+}
+
+/// Delete the package files that an interrupted build in clone_dir wrote
+/// to PKGDEST since `since`, with their signatures. makepkg writes straight
+/// into PKGDEST and leaves a half-written file when stopped, which the next
+/// run would take for built. `list` is the --packagelist result, if known.
+fn removeInterruptedOutput(allocator: Allocator, clone_dir: []const u8, list: ?[]const []const u8, since: i96) void {
+    const fresh_list = if (list == null) packageList(allocator, clone_dir, null) catch null else null;
+    defer freePaths(allocator, fresh_list);
+    const names = list orelse fresh_list orelse return;
+    const written = (existingPaths(allocator, names, since) catch null) orelse return;
+    defer freePaths(allocator, written);
+
+    const cwd = std.Io.Dir.cwd();
+    const io = utils.currentIo();
+    for (written) |path| {
+        cwd.deleteFile(io, path) catch {};
+        var sig_buf: [std.fs.max_path_bytes]u8 = undefined;
+        const sig = std.fmt.bufPrint(&sig_buf, "{s}.sig", .{path}) catch continue;
+        cwd.deleteFile(io, sig) catch {};
+    }
 }
 
 /// Return the exact package file paths produced by the build in clone_dir.
@@ -275,6 +297,21 @@ pub fn anySubsequentEntryNeeds(remaining: []const plan_mod.BuildEntry, pkgbase: 
     return false;
 }
 
+/// The result of a build loop stopped by a signal.
+fn abortedResult(
+    allocator: Allocator,
+    succeeded: *std.ArrayListUnmanaged([]const u8),
+    failed: *std.ArrayListUnmanaged(FailedBuild),
+    built_basenames: *std.ArrayListUnmanaged([]const u8),
+) !BuildResult {
+    return .{
+        .succeeded = try succeeded.toOwnedSlice(allocator),
+        .failed = try failed.toOwnedSlice(allocator),
+        .signal_aborted = true,
+        .built_pkg_basenames = try built_basenames.toOwnedSlice(allocator),
+    };
+}
+
 /// Run makepkg (or makechrootpkg) for every entry in build order.
 /// Propagates failures to downstream entries that depend on a failed pkgbase.
 /// Returns a BuildResult that the caller must deinit.
@@ -317,6 +354,9 @@ pub fn buildLoop(
     // PKGDEST (new files, repo-add -R removing old ones).
     var repo_versions: ?repo_mod.PackageVersions = null;
     defer if (repo_versions) |*v| v.deinit();
+
+    const interrupts = interrupt.catchInterrupts();
+    defer interrupts.end();
 
     for (plan.build_order, 0..) |entry, i| {
         if (hasFailedDep(entry, &failed_bases)) {
@@ -371,6 +411,14 @@ pub fn buildLoop(
         var staging: ?[]u8 = null;
         defer if (staging) |p| self.allocator.free(p);
 
+        // Ctrl+C during a step since the last build, such as a repo-add or a
+        // --packagelist run: stop before building anything else.
+        if (interrupt.requested()) {
+            self.err_writer.print("{s}error:{s} interrupted before building {s}\n", .{ ec.red, ec.reset, entry.pkgbase });
+            try failed.append(self.allocator, .{ .pkgbase = entry.pkgbase, .exit_code = 130 });
+            return abortedResult(self.allocator, &succeeded, &failed, &all_built_basenames);
+        }
+
         // Built files are written after this point. The margin absorbs
         // coarse filesystem timestamps; files left by an earlier run are
         // far older.
@@ -410,14 +458,19 @@ pub fn buildLoop(
             // by runVcsBuild; kept as a safety net (chroot, pkgver() in
             // packages without a VCS suffix).
             if (exit_code != 0 and exit_code != 13) {
-                if (exit_code >= 128) {
+                // A build stopped by Ctrl+C may exit with an error rather
+                // than by the signal, when a command inside it fails first.
+                if (exit_code >= 128 or interrupt.requested()) {
+                    // Chroot builds write to the staging directory, reset
+                    // before the next one.
+                    if (staging == null) removeInterruptedOutput(self.allocator, clone_dir, pkglist, build_start);
+                    if (interrupt.requested()) {
+                        self.err_writer.print("{s}error:{s} build of {s} interrupted\n", .{ ec.red, ec.reset, entry.pkgbase });
+                    } else {
+                        self.err_writer.print("{s}error:{s} build of {s} killed by signal {d}\n", .{ ec.red, ec.reset, entry.pkgbase, exit_code - 128 });
+                    }
                     try failed.append(self.allocator, .{ .pkgbase = entry.pkgbase, .exit_code = exit_code });
-                    return .{
-                        .succeeded = try succeeded.toOwnedSlice(self.allocator),
-                        .failed = try failed.toOwnedSlice(self.allocator),
-                        .signal_aborted = true,
-                        .built_pkg_basenames = try all_built_basenames.toOwnedSlice(self.allocator),
-                    };
+                    return abortedResult(self.allocator, &succeeded, &failed, &all_built_basenames);
                 }
 
                 self.err_writer.print("{s}error:{s} build failed for {s} (exit {d})\n", .{
@@ -498,6 +551,31 @@ fn writeWithMtime(dir: std.Io.Dir, name: []const u8, ns: i96) !void {
     const file = try dir.openFile(testing.io, name, .{ .mode = .read_write });
     defer file.close(testing.io);
     try file.setTimestamps(testing.io, .{ .modify_timestamp = .{ .new = .{ .nanoseconds = ns } } });
+}
+
+test "removeInterruptedOutput deletes only what the interrupted build wrote" {
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+    const root = try std.Io.Dir.realPathFileAlloc(tmp.dir, testing.io, ".", testing.allocator);
+    defer testing.allocator.free(root);
+
+    const start: i96 = 1_000 * std.time.ns_per_s;
+    // Half-written by the interrupted build, with a signature.
+    try writeWithMtime(tmp.dir, "foo-2-1-x86_64.pkg.tar.zst", start + std.time.ns_per_s);
+    try writeWithMtime(tmp.dir, "foo-2-1-x86_64.pkg.tar.zst.sig", start + std.time.ns_per_s);
+    // A complete package from an earlier build.
+    try writeWithMtime(tmp.dir, "bar-1-1-x86_64.pkg.tar.zst", start - 3600 * std.time.ns_per_s);
+
+    const foo = try std.fs.path.join(testing.allocator, &.{ root, "foo-2-1-x86_64.pkg.tar.zst" });
+    defer testing.allocator.free(foo);
+    const bar = try std.fs.path.join(testing.allocator, &.{ root, "bar-1-1-x86_64.pkg.tar.zst" });
+    defer testing.allocator.free(bar);
+
+    removeInterruptedOutput(testing.allocator, root, &.{ foo, bar }, start);
+
+    try testing.expectError(error.FileNotFound, tmp.dir.access(testing.io, "foo-2-1-x86_64.pkg.tar.zst", .{}));
+    try testing.expectError(error.FileNotFound, tmp.dir.access(testing.io, "foo-2-1-x86_64.pkg.tar.zst.sig", .{}));
+    try tmp.dir.access(testing.io, "bar-1-1-x86_64.pkg.tar.zst", .{});
 }
 
 test "existingPaths keeps only files written since the build started" {

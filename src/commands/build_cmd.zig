@@ -8,6 +8,7 @@ const solver_mod = @import("core").solver;
 const repo_mod = @import("core").repo;
 const pacman_mod = @import("core").pacman;
 const utils = @import("core").utils;
+const interrupt = @import("core").interrupt;
 const term = @import("ui").term;
 const color = @import("ui").color;
 const types = @import("types.zig");
@@ -343,7 +344,7 @@ pub fn runBuildPipeline(self: *BuildContext, filtered: []const []const u8, mode:
     };
     defer build_result.deinit(self.allocator);
 
-    if (build_result.signal_aborted) return .signal_killed;
+    if (build_result.signal_aborted) return if (interrupt.requested()) .interrupted else .signal_killed;
 
     if (build_result.succeeded.len > 0) {
         repo_mod.refreshAurpkgsSyncDb(self.allocator, repository, self.auth) catch |err| {

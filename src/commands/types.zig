@@ -16,6 +16,8 @@ pub const ExitCode = enum(u8) {
     usage_error = 2,
     build_failed = 3,
     signal_killed = 128,
+    /// Ctrl+C during the build phase (128 + SIGINT).
+    interrupted = 130,
 };
 
 // ── Flags ────────────────────────────────────────────────────────────────
