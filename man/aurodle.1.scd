@@ -406,6 +406,13 @@ installed and packages already installed on the system, including
 *provides* relationships. Conflicts are reported as warnings; the build
 is not aborted automatically.
 
+## Interrupting a build
+
+Ctrl+C during the build phase stops makepkg and the build. Packages built
+before stay in the repository, the files of the interrupted build are
+removed from _PKGDEST_, nothing is installed, and aurodle exits with 130.
+At a prompt or during the review, Ctrl+C exits at once.
+
 ## Concurrent runs
 
 Only one aurodle or pacsaur run at a time may change the local repository
