@@ -406,6 +406,14 @@ installed and packages already installed on the system, including
 *provides* relationships. Conflicts are reported as warnings; the build
 is not aborted automatically.
 
+## Concurrent runs
+
+Only one aurodle or pacsaur run at a time may change the local repository
+or the clones. *sync*, *build*, *upgrade*, *clean*, *clone*, and
+*outdated --devel* take a lock on _aurodle.lock_ in the *AURDEST*
+directory, and fail at once while another run holds it. Other commands run alongside. The lock
+is released when the process exits, however it exits.
+
 # SEE ALSO
 
 *pacsaur*(1), *pacman*(8), *makepkg*(8), *repo-add*(8), *run0*(1), *doas*(1),

@@ -146,7 +146,9 @@ AUR steps read the same environment and configuration as *aurodle*(1).
 Run pacsaur as a normal user. When a pacman step needs root, credentials
 are checked before any step runs, so a refused password changes nothing.
 AUR packages are never built as root: such a command is refused before
-any step runs.
+any step runs. Likewise, when another aurodle or pacsaur run is changing
+the local repository, a command that would change it too is refused
+before any step runs.
 
 # SEE ALSO
 
