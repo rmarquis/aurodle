@@ -301,7 +301,11 @@ fn printHelp() void {
         \\  --devel                Check VCS packages for updates (-Su, -Qu)
         \\  --all                  Also check local repository packages that
         \\                         are not installed (-Su, -Qu)
-        \\  --by <field>           Search by: name, name-desc, maintainer
+        \\  --by <field>           Search by: name, name-desc (default),
+        \\                         depends, makedepends, checkdepends,
+        \\                         optdepends, maintainer, submitter,
+        \\                         provides, conflicts, replaces, keywords,
+        \\                         groups, comaintainers
         \\  --sort <field>         Sort by: name, votes, popularity
         \\  --rsort <field>        Reverse sort
         \\
