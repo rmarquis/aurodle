@@ -79,6 +79,19 @@ fn run(allocator: Allocator, io: std.Io, raw_args: std.process.Args) !u8 {
         return 1;
     }
 
+    // Taken before any step, so that no pacman step changes the system for
+    // an AUR step that cannot run.
+    var lock: ?core.lock.Lock = null;
+    defer if (lock) |l| l.release();
+    if (plan.changesAurState()) {
+        const cache_root = core.git.defaultCacheRoot(allocator) catch {
+            std.debug.print("error: could not determine cache directory (HOME not set)\n", .{});
+            return 1;
+        };
+        defer allocator.free(cache_root);
+        lock = try commands.types.lockCacheRoot(allocator, io, cache_root) orelse return 1;
+    }
+
     var auth: ?core.auth.Auth = null;
     defer if (auth) |*a| a.deinit();
     if (!root and plan.needsElevation()) {

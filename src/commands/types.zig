@@ -6,6 +6,7 @@ const aur = @import("core").aur;
 const color = @import("ui").color;
 const term = @import("ui").term;
 const plan_mod = @import("core").plan;
+const lock_mod = @import("core").lock;
 
 // ── Exit Codes ───────────────────────────────────────────────────────────
 
@@ -171,6 +172,25 @@ pub fn printError(err: anytype, err_writer: ErrWriter, ec: color.Style) void {
         error.MalformedResponse => err_writer.print("{s}error:{s} received malformed response from AUR\n", .{ ec.red, ec.reset }),
         else => err_writer.print("{s}error:{s} {}\n", .{ ec.red, ec.reset, err }),
     }
+}
+
+// ── Lock ─────────────────────────────────────────────────────────────────
+
+/// Take the lock for a command that changes the local repository or the
+/// clones. Null when another run holds it or it cannot be taken; the
+/// reason was printed.
+pub fn lockCacheRoot(allocator: Allocator, io: std.Io, cache_root: []const u8) error{OutOfMemory}!?lock_mod.Lock {
+    return lock_mod.Lock.acquire(allocator, io, cache_root) catch |err| switch (err) {
+        error.OutOfMemory => error.OutOfMemory,
+        error.Locked => {
+            std.debug.print("error: another aurodle or pacsaur is running\n", .{});
+            return null;
+        },
+        else => {
+            std.debug.print("error: could not lock {s}: {}\n", .{ cache_root, err });
+            return null;
+        },
+    };
 }
 
 // ── Target Filtering ─────────────────────────────────────────────────────

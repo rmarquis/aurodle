@@ -31,6 +31,16 @@ pub const AurOp = enum {
             else => false,
         };
     }
+
+    /// Whether the command changes the local repository or the clones, and
+    /// so needs the lock. With `devel`, outdated runs makepkg in the clones.
+    pub fn changesState(self: AurOp, devel: bool) bool {
+        return switch (self) {
+            .sync, .build, .upgrade, .clean => true,
+            .outdated => devel,
+            .info, .search => false,
+        };
+    }
 };
 
 pub const PacmanStep = struct {
@@ -80,6 +90,14 @@ pub const Plan = struct {
     pub fn buildsAur(self: *const Plan) bool {
         for (self.steps) |s| switch (s) {
             .aur => |a| if (a.op.builds()) return true,
+            .pacman => {},
+        };
+        return false;
+    }
+
+    pub fn changesAurState(self: *const Plan) bool {
+        for (self.steps) |s| switch (s) {
+            .aur => |a| if (a.op.changesState(self.flags.devel)) return true,
             .pacman => {},
         };
         return false;
@@ -373,6 +391,23 @@ test "-S splits targets: official to pacman first, the rest to the AUR" {
     try expectPacman(plan.steps[0], &.{ "-S", "--asdeps", "ofoo" }, true);
     try expectAur(plan.steps[1], .sync, &.{ "lbar", "baz" });
     try testing.expect(plan.flags.asdeps);
+}
+
+test "plans that change AUR state need the lock, searches and plain -Qu do not" {
+    const cases = [_]struct { argv: []const []const u8, locks: bool }{
+        .{ .argv = &.{ "p", "-S", "baz" }, .locks = true },
+        .{ .argv = &.{ "p", "-Sc" }, .locks = true },
+        .{ .argv = &.{ "p", "-Ss", "baz" }, .locks = false },
+        .{ .argv = &.{ "p", "-Si", "baz" }, .locks = false },
+        .{ .argv = &.{ "p", "-Qu" }, .locks = false },
+        .{ .argv = &.{ "p", "-Qu", "--devel" }, .locks = true },
+        .{ .argv = &.{ "p", "-S", "ofoo" }, .locks = false },
+    };
+    for (cases) |case| {
+        var plan = try planOf(case.argv);
+        defer plan.deinit();
+        try testing.expectEqual(case.locks, plan.changesAurState());
+    }
 }
 
 test "-S with only AUR targets has no pacman step" {

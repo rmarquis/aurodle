@@ -6,6 +6,7 @@ const cmd_types = commands.types;
 const query_context = commands.query_context;
 const git = @import("core").git;
 const utils = @import("core").utils;
+const lock_mod = @import("core").lock;
 const Allocator = std.mem.Allocator;
 
 const ExitCode = cmd_types.ExitCode;
@@ -89,6 +90,12 @@ fn run(allocator: Allocator, io: std.Io, raw_args: std.process.Args) !ExitCode {
     };
     defer allocator.free(cache_root);
 
+    var lock: ?lock_mod.Lock = null;
+    defer if (lock) |l| l.release();
+    if (parsed.operation.changesState(parsed.flags)) {
+        lock = try cmd_types.lockCacheRoot(allocator, io, cache_root) orelse return .general_error;
+    }
+
     // Commands that need the full module stack (pacman + registry + repo)
     if (parsed.operation.needsFullStack() or (parsed.operation == .clone and parsed.flags.recurse)) {
         return runWithFullStack(allocator, io, &aur_client, cache_root, parsed);
@@ -153,6 +160,16 @@ const Operation = enum {
         return switch (self) {
             .sync, .build, .upgrade => true,
             else => false,
+        };
+    }
+
+    /// Whether the command changes the local repository or the clones, and
+    /// so needs the lock. With --devel, outdated runs makepkg in the clones.
+    fn changesState(self: Operation, flags: cmd_types.Flags) bool {
+        return switch (self) {
+            .sync, .build, .upgrade, .clean, .clone => true,
+            .outdated => flags.devel,
+            .info, .search, .show, .resolve, .buildorder, .status => false,
         };
     }
 
@@ -644,6 +661,18 @@ test "parseArgs: recognizes all command names" {
         const parsed = try parseArgs(&.{ cmd.name, "arg" }, &buf);
         try std.testing.expectEqual(cmd.op, parsed.operation);
     }
+}
+
+test "Operation.changesState: writers lock, readers do not, outdated only with --devel" {
+    const none: cmd_types.Flags = .{};
+    const devel: cmd_types.Flags = .{ .devel = true };
+    for ([_]Operation{ .sync, .build, .upgrade, .clean, .clone }) |op| {
+        try std.testing.expect(op.changesState(none));
+    }
+    for ([_]Operation{ .info, .search, .show, .resolve, .buildorder, .status, .outdated }) |op| {
+        try std.testing.expect(!op.changesState(none));
+    }
+    try std.testing.expect(Operation.outdated.changesState(devel));
 }
 
 test "parseArgs: commands without required targets" {
