@@ -353,6 +353,13 @@ view all files.
 With *--devel*, version checks run on the version last accepted: new AUR
 commits are only applied after the review.
 
+## PGP keys
+
+After the review, aurodle looks up the _validpgpkeys_ of each package's
+_.SRCINFO_ in the user's keyring and offers to import the missing ones with
+*gpg --recv-keys*, before any build. *--noconfirm* imports them without
+asking. Without the keys, *makepkg*(8) fails on signed sources.
+
 ## Clean chroot builds
 
 With *--chroot*, packages are built with *makechrootpkg*(1) in a clean
