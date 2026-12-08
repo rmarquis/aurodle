@@ -76,6 +76,29 @@ test "given a build failure when makepkg exits non-zero then reports with log pa
     //       Error follows format: "Error: Build Failure: makepkg returned exit code N"
 }
 
+test "given a truncated package file in PKGDEST when building then it is deleted and rebuilt" {
+    // Given: A build of foo was killed with SIGKILL while makepkg compressed
+    //        foo-1-1-x86_64.pkg.tar.zst, leaving a truncated file
+    //        The repository database does not list that file
+    // When: `aurodle sync foo` is executed
+    // Then: `bsdtar -t` fails on the file, which is deleted with its signature
+    //       A warning names the file; foo is built again and added
+}
+
+test "given a package file whose size differs from the database when building then it is rebuilt" {
+    // Given: The repository database lists foo-1-1-x86_64.pkg.tar.zst
+    //        with a %CSIZE% different from the file's size
+    // When: `aurodle sync foo` is executed
+    // Then: The file is deleted and foo is built again
+}
+
+test "given complete package files in PKGDEST when building then the build is skipped" {
+    // Given: foo's files match their %CSIZE%, or read through with
+    //        `bsdtar -t` when the database does not list them
+    // When: `aurodle sync foo` is executed
+    // Then: Reports "foo 1-1 already built, skipping"
+}
+
 // ============================================================================
 // FR-9: Package Building — Should Have
 // ============================================================================

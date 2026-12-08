@@ -37,7 +37,7 @@ Executable test specifications defining the formal contracts, expected behaviors
 | [libalpm_behavior_spec.zig](behaviors/libalpm_behavior_spec.zig) | FR-4 | DB init, installed query, sync query, vercmp, version satisfaction, selective refresh, no libalpm installs |
 | [dependency_resolution_behavior_spec.zig](behaviors/dependency_resolution_behavior_spec.zig) | FR-5, FR-6, FR-7 | Recursive discovery, classification, cascade priority, fail-fast, versioned deps, cycle detection, buildorder display |
 | [git_clone_behavior_spec.zig](behaviors/git_clone_behavior_spec.zig) | FR-8 | Clone to cache, pkgbase resolution, idempotent clone, --recurse, --clean, AURDEST |
-| [package_building_behavior_spec.zig](behaviors/package_building_behavior_spec.zig) | FR-9 | makepkg invocation, --syncdeps, topo order, aurpkgs refresh, PKGDEST, split packages, log capture, --needed/--rebuild |
+| [package_building_behavior_spec.zig](behaviors/package_building_behavior_spec.zig) | FR-9 | makepkg invocation, --syncdeps, topo order, aurpkgs refresh, PKGDEST, damaged package files, split packages, log capture, --needed/--rebuild |
 | [sync_workflow_behavior_spec.zig](behaviors/sync_workflow_behavior_spec.zig) | FR-10 | Full workflow, review, PGP key import, confirmation, install targets only, --asdeps, --noconfirm, --noshow, --ignore |
 | [outdated_upgrade_behavior_spec.zig](behaviors/outdated_upgrade_behavior_spec.zig) | FR-12, FR-13 | Outdated detection, version comparison, --devel VCS check, upgrade workflow, --rebuild, filter by targets |
 | [cache_cleanup_behavior_spec.zig](behaviors/cache_cleanup_behavior_spec.zig) | FR-18 | Stale clone/log detection, size display, confirmation prompt, --noconfirm, --quiet |
