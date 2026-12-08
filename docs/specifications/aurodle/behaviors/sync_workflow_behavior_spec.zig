@@ -93,6 +93,28 @@ test "given repo package as sync target when not installed then installs it" {
     //       expac is installed via `pacman -S extra/expac`
 }
 
+test "given a PGP key missing from the keyring when syncing then offers to import it before building" {
+    // Given: foo's .SRCINFO lists validpgpkeys = ABCD...1234
+    //        The key is not in the user's keyring
+    // When: `aurodle sync foo` is executed and the review is done
+    // Then: Lists the key with the package that wants it
+    //       Asks "Import PGP keys?"; on yes, runs `gpg --recv-keys ABCD...1234`
+    //       The prompt comes before any build
+}
+
+test "given every PGP key in the keyring when syncing then nothing is asked" {
+    // Given: foo's .SRCINFO lists validpgpkeys already in the keyring
+    // When: `aurodle sync foo` is executed
+    // Then: No PGP prompt is shown and gpg --recv-keys is not run
+}
+
+test "given a declined or failed PGP key import when syncing then the build still runs" {
+    // Given: foo needs a missing key
+    // When: The user declines the import, or gpg --recv-keys fails
+    // Then: foo is still built; makepkg reports the signature failure
+    //       A failed import prints a warning
+}
+
 // ============================================================================
 // FR-10: Package Sync — Should Have
 // ============================================================================

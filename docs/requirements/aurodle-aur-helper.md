@@ -206,6 +206,7 @@ This document is a living specification: it describes aurodle's current behavior
 - Prompts for a single confirmation before cloning and building
 - Clones or fetches all AUR packages in the dependency chain in parallel. Fetching does not apply new AUR commits until the review is done (see FR-11)
 - Offers each package's build files for review (see FR-11)
+- After the review, checks the PGP keys listed in each package's `.SRCINFO` (`validpgpkeys`) against the user's keyring with `gpg --list-keys`, lists the missing ones with the packages that want them, and offers to import them with `gpg --recv-keys` before any build. `--noconfirm` imports them without asking. A declined or failed import is not an error: makepkg then fails on the signature check of the packages concerned
 - Builds packages in dependency order (see FR-9); intermediate AUR dependencies are installed by `makepkg --syncdeps` as dependencies (`--asdeps`)
 - Installs only user-requested target packages, from the local repository, in a single `pacman -S` transaction (split sub-packages are in the repo but not auto-installed)
 - `--asdeps` / `--asexplicit` and `--needed` are passed to pacman
@@ -382,7 +383,7 @@ This document is a living specification: it describes aurodle's current behavior
 - **Error format**: pacman-style `error:` and `warning:` prefixes
 - **Exit codes**: 0 = success, 1 = operational error, 2 = usage/configuration error, 3 = build failed, 128 = a build was killed by a signal, 130 = interrupted by Ctrl+C during the build phase
 - **Colored output**: Enabled by pacman.conf `Color` on a terminal; disabled by `NO_COLOR` or `TERM=dumb`
-- **Upfront prompting**: Conflict, provider, and plan confirmation prompts all come before any clone or build; the review comes before any build. No prompts during builds
+- **Upfront prompting**: Conflict, provider, and plan confirmation prompts all come before any clone or build; the review and the PGP key import come before any build. No prompts during builds
 
 ### NFR-5: Compatibility
 
