@@ -67,6 +67,10 @@ use.
 	*buildorder* still warn when a dependency they take from the
 	repository is older than the AUR.
 
+	A package of the local AUR repository that an official repository
+	also has moved there: *outdated* and *upgrade* report it as *now in*
+	that repository, and *clean* removes it from the local repository.
+
 ## Repository management commands
 
 *clone* <target>...
@@ -81,6 +85,8 @@ use.
 	package files the repository database no longer references, and
 	database entries of uninstalled packages whose file is missing. This
 	includes the packages *outdated* and *upgrade* check with *--all*.
+	Packages that an official repository now has are removed too, even if
+	installed, so that pacman upgrades them from there.
 
 *clean --all*
 	Remove all built packages, their database entries, and all clones.
