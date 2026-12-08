@@ -427,3 +427,12 @@ test "recordMaintainer and acceptedMaintainer round-trip, empty for an orphan" {
     defer testing.allocator.free(orphan);
     try testing.expectEqualStrings("", orphan);
 }
+
+test "isAurLayoutUrl matches an AUR URL of the pkgbase only" {
+    const wanted = "https://aur.example.org/foo.git";
+    try testing.expect(git.isAurLayoutUrl("https://aur.archlinux.org/foo.git", "foo", wanted));
+    try testing.expect(!git.isAurLayoutUrl(wanted, "foo", wanted));
+    try testing.expect(!git.isAurLayoutUrl("https://aur.archlinux.org/barfoo.git", "foo", wanted));
+    try testing.expect(!git.isAurLayoutUrl("https://github.com/alice/foo", "foo", wanted));
+    try testing.expect(!git.isAurLayoutUrl("/tmp/upstream/foo.git", "foo", wanted));
+}

@@ -306,22 +306,13 @@ fn followAurUrl(allocator: Allocator, dest: []const u8) void {
 
 /// Whether `origin` is the URL of `pkgbase` at some AUR address, and not
 /// already `wanted`.
-fn isAurLayoutUrl(origin: []const u8, pkgbase: []const u8, wanted: []const u8) bool {
+pub fn isAurLayoutUrl(origin: []const u8, pkgbase: []const u8, wanted: []const u8) bool {
     if (std.mem.eql(u8, origin, wanted)) return false;
     if (std.mem.indexOf(u8, origin, "://") == null) return false;
     const tail_len = pkgbase.len + "/.git".len;
     if (origin.len <= tail_len) return false;
     const tail = origin[origin.len - tail_len ..];
     return tail[0] == '/' and std.mem.startsWith(u8, tail[1..], pkgbase) and std.mem.endsWith(u8, tail, ".git");
-}
-
-test "isAurLayoutUrl matches an AUR URL of the pkgbase only" {
-    const wanted = "https://aur.example.org/foo.git";
-    try std.testing.expect(isAurLayoutUrl("https://aur.archlinux.org/foo.git", "foo", wanted));
-    try std.testing.expect(!isAurLayoutUrl(wanted, "foo", wanted));
-    try std.testing.expect(!isAurLayoutUrl("https://aur.archlinux.org/barfoo.git", "foo", wanted));
-    try std.testing.expect(!isAurLayoutUrl("https://github.com/alice/foo", "foo", wanted));
-    try std.testing.expect(!isAurLayoutUrl("/tmp/upstream/foo.git", "foo", wanted));
 }
 
 /// `git fetch`, after followAurUrl. Returns true if the upstream branch
