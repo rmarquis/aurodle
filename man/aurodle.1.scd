@@ -420,6 +420,12 @@ before stay in the repository, the files of the interrupted build are
 removed from _PKGDEST_, nothing is installed, and aurodle exits with 130.
 At a prompt or during the review, Ctrl+C exits at once.
 
+A build killed outright, by SIGKILL or a power loss, can leave a truncated
+package file in _PKGDEST_. Before reusing a package file, aurodle compares
+its size with the repository database, or test-reads it with *bsdtar -t*
+when the database does not list it; a damaged file is deleted and the
+package built again.
+
 ## Concurrent runs
 
 Only one aurodle or pacsaur run at a time may change the local repository
