@@ -49,7 +49,3 @@ Display the latest Arch news (from archlinux.org news RSS) before system upgrade
 ## GPG package signing
 
 Sign built packages with GPG. This concerns the packages themselves; the local repository database is unsigned per Resolved Design Decision 6 in [requirements/aurodle-aur-helper.md](requirements/aurodle-aur-helper.md).
-
-## `AUR_URL`
-
-The AUR address is hard-coded for both the RPC and git. An `AUR_URL` environment variable would allow a mirror during AUR outages.

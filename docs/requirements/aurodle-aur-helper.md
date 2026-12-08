@@ -28,6 +28,7 @@ This document is a living specification: it describes aurodle's current behavior
 - Resolve pkgname to pkgbase via RPC info response (pkgbase is required for git clone URLs and split package handling)
 - Handle API errors (timeouts, malformed responses, rate limits) with clear error messages
 - Use Zig `std.http` client for all HTTP transport
+- The AUR address is `$AUR_URL` if set (trailing slashes dropped), otherwise `https://aur.archlinux.org`; the RPC, git clones and the AUR page shown by `info` use it
 
 **Priority**: Must Have
 
@@ -147,7 +148,7 @@ This document is a living specification: it describes aurodle's current behavior
 - `aurodle clone <packages...>` clones AUR git repos to the cache directory
 - Cache location: `$AURDEST` if set, otherwise `$XDG_CACHE_HOME/aurodle`, falling back to `~/.cache/aurodle`
 - Resolves pkgname to pkgbase via AUR RPC before cloning (git repos are per-pkgbase, not per-pkgname)
-- Clones from `https://aur.archlinux.org/<pkgbase>.git`
+- Clones from `<AUR address>/<pkgbase>.git` (see FR-1); before each fetch, the clone's `origin` is set to that URL, so existing clones follow `$AUR_URL` too
 - Clone directory named after pkgbase
 - Skips clone if directory already exists (reports as already cloned)
 - `--recurse` recursively clones AUR dependencies

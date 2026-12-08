@@ -39,6 +39,15 @@ test "given clone URL when cloning then uses aur.archlinux.org" {
     // Then: URL is https://aur.archlinux.org/yay.git
 }
 
+test "given AUR_URL when cloning or fetching then uses that address" {
+    // Given: AUR_URL=https://aur.example.org/ and an existing clone of foo
+    //        whose origin is https://aur.archlinux.org/foo.git
+    // When: `aurodle sync yay foo` is executed
+    // Then: yay is cloned from https://aur.example.org/yay.git
+    //       foo's origin is set to https://aur.example.org/foo.git before the fetch
+    //       RPC requests go to https://aur.example.org/rpc/v5/...
+}
+
 test "given an already cloned package when cloning again then reports up-to-date" {
     // Given: "yay" was previously cloned to ~/.cache/aurodle/yay/
     // When: `aurodle clone yay` is executed again
