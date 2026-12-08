@@ -16,5 +16,6 @@ pub const types = @import("types.zig");
 
 test {
     std.testing.refAllDecls(@This());
+    _ = @import("build_files.zig");
     _ = @import("outdated.zig");
 }
