@@ -97,11 +97,11 @@ const MockPacman = struct {
 
     fn isInSyncDb(self: MockPacman, name: []const u8) bool {
         if (self.findInOfficialDbs(name) != null) return true;
-        return contains(self.local_repo, name);
+        return core.utils.containsString(self.local_repo, name);
     }
 
     fn isOfficialGroup(self: MockPacman, name: []const u8) bool {
-        return contains(self.groups, name);
+        return core.utils.containsString(self.groups, name);
     }
 
     /// Matches a name or a provide; any version constraint is ignored.
@@ -109,16 +109,9 @@ const MockPacman = struct {
         const end = std.mem.indexOfAny(u8, dep, "<>=") orelse dep.len;
         const name = dep[0..end];
         for (self.official) |pkg| {
-            if (std.mem.eql(u8, pkg.name, name) or contains(pkg.provides, name)) return pkg;
+            if (std.mem.eql(u8, pkg.name, name) or core.utils.containsString(pkg.provides, name)) return pkg;
         }
         return null;
-    }
-
-    fn contains(names: []const []const u8, name: []const u8) bool {
-        for (names) |n| {
-            if (std.mem.eql(u8, n, name)) return true;
-        }
-        return false;
     }
 };
 

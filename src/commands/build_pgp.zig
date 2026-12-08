@@ -6,6 +6,7 @@ const Allocator = std.mem.Allocator;
 const git = @import("core").git;
 const pgp = @import("core").pgp;
 const plan_mod = @import("core").plan;
+const utils = @import("core").utils;
 const term = @import("ui").term;
 const build_ctx = @import("build_context.zig");
 
@@ -47,7 +48,7 @@ pub fn importMissingKeys(self: *BuildContext, entries: []const plan_mod.BuildEnt
         for (keys.items) |key| {
             if (findMissing(missing.items, key)) |m| {
                 try m.wanted_by.append(allocator, entry.pkgbase);
-            } else if (!containsKey(known.items, key)) {
+            } else if (!utils.containsString(known.items, key)) {
                 if (pgp.isInKeyring(allocator, key)) {
                     try known.append(allocator, key);
                 } else {
@@ -94,11 +95,4 @@ fn findMissing(items: []MissingKey, key: []const u8) ?*MissingKey {
         if (std.mem.eql(u8, m.key, key)) return m;
     }
     return null;
-}
-
-fn containsKey(items: []const []const u8, key: []const u8) bool {
-    for (items) |item| {
-        if (std.mem.eql(u8, item, key)) return true;
-    }
-    return false;
 }

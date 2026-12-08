@@ -105,16 +105,9 @@ fn warnMovedToOfficial(self: *BuildContext, filter: []const []const u8) !void {
     const moved = try self.pacman.movedToOfficial();
     defer self.allocator.free(moved);
     for (moved) |m| {
-        if (filter.len > 0 and !containsName(filter, m.name)) continue;
+        if (filter.len > 0 and !utils.containsString(filter, m.name)) continue;
         self.err_writer.print("{s}warning:{s} {s} is now in {s}\n", .{ ec.yellow, ec.reset, m.name, m.repo });
     }
-}
-
-fn containsName(names: []const []const u8, name: []const u8) bool {
-    for (names) |n| {
-        if (std.mem.eql(u8, n, name)) return true;
-    }
-    return false;
 }
 
 /// Check VCS packages for upstream updates via makepkg --nobuild.

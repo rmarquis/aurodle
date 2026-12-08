@@ -19,16 +19,9 @@ pub fn collectValidPgpKeys(
         const prefix = "validpgpkeys = ";
         if (!std.mem.startsWith(u8, trimmed, prefix)) continue;
         const key = std.mem.trim(u8, trimmed[prefix.len..], " \t");
-        if (key.len == 0 or contains(keys.items, key)) continue;
+        if (key.len == 0 or utils.containsString(keys.items, key)) continue;
         try keys.append(allocator, key);
     }
-}
-
-fn contains(items: []const []const u8, needle: []const u8) bool {
-    for (items) |item| {
-        if (std.mem.eql(u8, item, needle)) return true;
-    }
-    return false;
 }
 
 /// Whether `key` is in the user's keyring.

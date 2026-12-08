@@ -372,7 +372,7 @@ pub fn runBuildPipeline(self: *BuildContext, filtered: []const []const u8, mode:
         defer aur_targets.deinit(self.allocator);
         for (plan.build_order) |entry| {
             for (entry.target_names) |tname| {
-                if (containsName(not_installed, tname)) continue;
+                if (utils.containsString(not_installed, tname)) continue;
                 try aur_targets.append(self.allocator, tname);
             }
         }
@@ -415,7 +415,7 @@ fn handleEmptyBuildOrder(self: *BuildContext, plan: solver_mod.BuildPlan, mode: 
     var aurpkgs_targets: std.ArrayListUnmanaged([]const u8) = .empty;
     defer aurpkgs_targets.deinit(self.allocator);
     for (plan.all_deps) |dep| {
-        if (!dep.is_target or containsName(not_installed, dep.name)) continue;
+        if (!dep.is_target or utils.containsString(not_installed, dep.name)) continue;
         if (dep.source == .repo_aur) {
             try aurpkgs_targets.append(self.allocator, dep.name);
         } else if (dep.source == .satisfied_aur and !self.flags.needed) {
@@ -495,7 +495,7 @@ fn upgradeOutdated(self: *BuildContext, filter: []const []const u8, extra: []con
     var ignore_buf: [256][]const u8 = undefined;
     const wanted = types.filterIgnored(self.stdout_color, self.stderr_color, self.err_writer, self.flags, extra, &ignore_buf);
     for (wanted) |name| {
-        if (!containsName(to_upgrade.items, name)) try to_upgrade.append(self.allocator, name);
+        if (!utils.containsString(to_upgrade.items, name)) try to_upgrade.append(self.allocator, name);
     }
 
     if (to_upgrade.items.len == 0) {
@@ -506,19 +506,12 @@ fn upgradeOutdated(self: *BuildContext, filter: []const []const u8, extra: []con
     return runBuildPipeline(self, to_upgrade.items, mode, not_installed.items);
 }
 
-fn containsName(names: []const []const u8, name: []const u8) bool {
-    for (names) |n| {
-        if (std.mem.eql(u8, n, name)) return true;
-    }
-    return false;
-}
-
 /// `names` without those in `exclude`, in order. Caller frees the slice.
 fn withoutNames(allocator: std.mem.Allocator, names: []const []const u8, exclude: []const []const u8) ![]const []const u8 {
     var kept: std.ArrayListUnmanaged([]const u8) = .empty;
     errdefer kept.deinit(allocator);
     for (names) |name| {
-        if (!containsName(exclude, name)) try kept.append(allocator, name);
+        if (!utils.containsString(exclude, name)) try kept.append(allocator, name);
     }
     return kept.toOwnedSlice(allocator);
 }

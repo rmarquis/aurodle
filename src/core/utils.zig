@@ -221,7 +221,22 @@ pub fn dirExists(path: []const u8) bool {
     return stat.kind == .directory;
 }
 
+/// Whether `names` contains `name`.
+pub fn containsString(names: []const []const u8, name: []const u8) bool {
+    for (names) |n| {
+        if (std.mem.eql(u8, n, name)) return true;
+    }
+    return false;
+}
+
 // ── Tests ────────────────────────────────────────────────────────────────
+
+test "containsString compares whole strings" {
+    const names: []const []const u8 = &.{ "foo", "bar" };
+    try std.testing.expect(containsString(names, "bar"));
+    try std.testing.expect(!containsString(names, "ba"));
+    try std.testing.expect(!containsString(&.{}, "foo"));
+}
 
 test "runCommand captures stdout and stderr" {
     const result = try runCommand(std.testing.allocator, &.{
