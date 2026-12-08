@@ -80,3 +80,10 @@ test "given clean identifies staleness via installed foreign packages" {
     //       pacman.allForeignPackages() — the same source of truth
     //       used by outdated and upgrade commands
 }
+
+test "given a local repository package now in an official repository when clean then removes it" {
+    // Given: foo is in the local AUR repository, installed, and extra has foo
+    // When: `aurodle clean` is executed
+    // Then: foo's package files, database entry and clone are listed and removed
+    //       The installed foo stays; pacman upgrades it from extra
+}

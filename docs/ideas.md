@@ -50,10 +50,6 @@ Display the latest Arch news (from archlinux.org news RSS) before system upgrade
 
 Sign built packages with GPG. This concerns the packages themselves; the local repository database is unsigned per Resolved Design Decision 6 in [requirements/aurodle-aur-helper.md](requirements/aurodle-aur-helper.md).
 
-## Packages moved to the official repositories
-
-A package that moved from the AUR to an official repository is reported by `outdated` as not found in the AUR, while the copy in the local repository may keep shadowing the official one, depending on repository order in `pacman.conf`. When a name missing from the AUR is in a sync database other than the local repository, say so (e.g. `now in extra`) in `outdated` and `upgrade`, and have `clean` remove the local copy.
-
 ## Trust signals in the review
 
 Show, next to the build files, what the AUR RPC already returns: no maintainer, recently first submitted, low vote count, and, for an update, a maintainer different from the one of the version last accepted.

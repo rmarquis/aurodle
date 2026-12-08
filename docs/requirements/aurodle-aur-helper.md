@@ -249,6 +249,7 @@ This document is a living specification: it describes aurodle's current behavior
 - `-q, --quiet` shows only package names
 - `--devel` also checks VCS packages by fetching their upstream source (see FR-13)
 - Exit code 1 when packages were checked but none are outdated, like `pacman -Qu`
+- Warns `<pkg> is now in <repo>` for each package of the local repository that an official repository also has: the package moved there, and the local copy may shadow it, depending on repository order in pacman.conf. Such a package is no longer foreign, so it is not checked against the AUR. `-q` hides the warning, and with arguments only the given packages are named
 
 **Priority**: Should Have
 
@@ -335,6 +336,7 @@ This document is a living specification: it describes aurodle's current behavior
 
 **Acceptance Criteria**:
 - `aurodle clean` removes built packages and clones of packages no longer installed, old package files the repository database no longer references, and database entries of uninstalled packages whose file is missing
+- It also removes, installed or not, the built packages, database entries and clones of packages that an official repository now has (see FR-12), so pacman takes them from there
 - `aurodle clean --all` removes all built packages and clone directories
 - Displays what will be removed and prompts for confirmation before deleting (the `--all` prompt defaults to no); `--noconfirm` skips the prompt
 

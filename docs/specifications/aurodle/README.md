@@ -39,8 +39,8 @@ Executable test specifications defining the formal contracts, expected behaviors
 | [git_clone_behavior_spec.zig](behaviors/git_clone_behavior_spec.zig) | FR-8 | Clone to cache, pkgbase resolution, idempotent clone, --recurse, --clean, AURDEST |
 | [package_building_behavior_spec.zig](behaviors/package_building_behavior_spec.zig) | FR-9 | makepkg invocation, --syncdeps, topo order, aurpkgs refresh, PKGDEST, damaged package files, split packages, log capture, --needed/--rebuild |
 | [sync_workflow_behavior_spec.zig](behaviors/sync_workflow_behavior_spec.zig) | FR-10 | Full workflow, review, PGP key import, confirmation, install targets only, --asdeps, --noconfirm, --noshow, --ignore |
-| [outdated_upgrade_behavior_spec.zig](behaviors/outdated_upgrade_behavior_spec.zig) | FR-12, FR-13 | Outdated detection, version comparison, --devel VCS check, upgrade workflow, --rebuild, filter by targets |
-| [cache_cleanup_behavior_spec.zig](behaviors/cache_cleanup_behavior_spec.zig) | FR-18 | Stale clone/log detection, size display, confirmation prompt, --noconfirm, --quiet |
+| [outdated_upgrade_behavior_spec.zig](behaviors/outdated_upgrade_behavior_spec.zig) | FR-12, FR-13 | Outdated detection, packages now in official repositories, version comparison, --devel VCS check, upgrade workflow, --rebuild, filter by targets |
+| [cache_cleanup_behavior_spec.zig](behaviors/cache_cleanup_behavior_spec.zig) | FR-18 | Stale clone/log detection, packages now in official repositories, size display, confirmation prompt, --noconfirm, --quiet |
 | [local_repo_behavior_spec.zig](behaviors/local_repo_behavior_spec.zig) | FR-14, NFR-2 | Auto-create, repo-add -R, valid pacman repo, config check, atomic updates, build isolation, single writer lock |
 | [cli_options_behavior_spec.zig](behaviors/cli_options_behavior_spec.zig) | FR-15, FR-16, NFR-3, NFR-4 | Help, version, unknown commands, exit codes, security review, root rejection, signal handling, sudo |
 

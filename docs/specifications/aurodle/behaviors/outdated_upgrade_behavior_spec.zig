@@ -63,6 +63,14 @@ test "given local repo packages not installed when outdated then they are not ch
     //       "[not installed]"; debug packages (pkgbase-debug) are skipped
 }
 
+test "given a local repository package now in an official repository when outdated then warns" {
+    // Given: foo 1.0 is in the local AUR repository and installed
+    //        extra now has foo 1.1 too
+    // When: `aurodle outdated` or `aurodle upgrade` is executed
+    // Then: Warns "foo is now in extra"
+    //       foo is not checked against the AUR
+}
+
 // ============================================================================
 // FR-12: Outdated — --devel Flag — Should Have
 // ============================================================================
