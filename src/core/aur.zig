@@ -1,5 +1,6 @@
 const std = @import("std");
 const utils = @import("utils.zig");
+const aur_url = @import("aur_url.zig");
 const Allocator = std.mem.Allocator;
 
 /// Max response size from AUR. Typical responses are <100KB.
@@ -187,8 +188,8 @@ pub const Client = struct {
         // HTTP request
         const url = try std.fmt.allocPrint(
             self.allocator,
-            "https://aur.archlinux.org/rpc/v5/info/{s}",
-            .{name},
+            "{s}/rpc/v5/info/{s}",
+            .{ aur_url.base(), name },
         );
         defer self.allocator.free(url);
 
@@ -274,8 +275,8 @@ pub const Client = struct {
 
         const url = try std.fmt.allocPrint(
             self.allocator,
-            "https://aur.archlinux.org/rpc/v5/search/{s}?by={s}",
-            .{ encoded_query.items, by.toQueryParam() },
+            "{s}/rpc/v5/search/{s}?by={s}",
+            .{ aur_url.base(), encoded_query.items, by.toQueryParam() },
         );
         defer self.allocator.free(url);
 
@@ -298,10 +299,9 @@ pub const Client = struct {
             try appendUrlEncoded(&body, self.allocator, name);
         }
 
-        const response_body = try self.httpPost(
-            "https://aur.archlinux.org/rpc/v5/info",
-            body.items,
-        );
+        const url = try std.fmt.allocPrint(self.allocator, "{s}/rpc/v5/info", .{aur_url.base()});
+        defer self.allocator.free(url);
+        const response_body = try self.httpPost(url, body.items);
         defer self.allocator.free(response_body);
 
         return self.parseAndMapResults(response_body);

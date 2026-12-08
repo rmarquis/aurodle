@@ -2,6 +2,7 @@ const std = @import("std");
 const output = @import("ui").output;
 const Allocator = std.mem.Allocator;
 const aur = @import("core").aur;
+const aur_url = @import("core").aur_url;
 const registry_mod = @import("core").registry;
 const devel = @import("core").devel;
 const pacman_mod = @import("core").pacman;
@@ -293,7 +294,7 @@ fn displayInfo(pkg: *aur.Package, installed_version: ?[]const u8, c: color.Style
     if (pkg.url) |url| {
         stdout.print("{s:<16}: {s}{s}{s}\n", .{ "URL", c.cyan, url, c.reset });
     }
-    stdout.print("{s:<16}: {s}https://aur.archlinux.org/packages/{s}{s}\n", .{ "AUR Page", c.cyan, pkg.name, c.reset });
+    stdout.print("{s:<16}: {s}{s}/packages/{s}{s}\n", .{ "AUR Page", c.cyan, aur_url.base(), pkg.name, c.reset });
     write.sliceField(stdout, "Licenses", pkg.licenses);
     write.sliceField(stdout, "Groups", pkg.groups);
     write.sliceField(stdout, "Provides", pkg.provides);

@@ -1,8 +1,8 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const utils = @import("utils.zig");
+const aur_url = @import("aur_url.zig");
 
-pub const AUR_GIT_BASE = "https://aur.archlinux.org/";
 pub const DEFAULT_CACHE_SUBDIR = ".cache/aurodle";
 
 // ── Result Types ────────────────────────────────────────────────────────
@@ -109,7 +109,7 @@ pub fn clone(allocator: Allocator, cache_root: []const u8, pkgbase: []const u8) 
         std.Io.Dir.createDirPath(std.Io.Dir.cwd(), utils.currentIo(), parent) catch {};
     }
 
-    const url = try std.fmt.allocPrint(allocator, "{s}{s}.git", .{ AUR_GIT_BASE, pkgbase });
+    const url = try cloneUrl(allocator, pkgbase);
     defer allocator.free(url);
 
     const result = utils.runCommand(allocator, &.{
@@ -281,9 +281,54 @@ pub fn readFile(allocator: Allocator, cache_root: []const u8, pkgbase: []const u
 
 // ── Internal Helpers ────────────────────────────────────────────────────
 
-/// `git fetch`. Returns true if the upstream branch now has commits
-/// beyond HEAD.
+/// The git URL of `pkgbase` at the AUR address (see aur_url). Caller frees.
+pub fn cloneUrl(allocator: Allocator, pkgbase: []const u8) ![]u8 {
+    return std.fmt.allocPrint(allocator, "{s}/{s}.git", .{ aur_url.base(), pkgbase });
+}
+
+/// Point origin at the AUR address (see aur_url), so a clone follows
+/// `AUR_URL`. Only an origin with the AUR's layout, `<address>/<pkgbase>.git`,
+/// is changed: one the user pointed elsewhere stays. The clone directory
+/// is named after its pkgbase. Best effort: a broken clone fails the
+/// fetch that follows, which reports it.
+fn followAurUrl(allocator: Allocator, dest: []const u8) void {
+    const pkgbase = std.fs.path.basename(dest);
+    const current = utils.runCommandIn(allocator, &.{ "git", "remote", "get-url", "origin" }, dest) catch return;
+    defer current.deinit(allocator);
+    if (!current.success()) return;
+    const url = cloneUrl(allocator, pkgbase) catch return;
+    defer allocator.free(url);
+    if (!isAurLayoutUrl(std.mem.trimEnd(u8, current.stdout, "\n"), pkgbase, url)) return;
+
+    const set_url = utils.runCommandIn(allocator, &.{ "git", "remote", "set-url", "origin", url }, dest) catch return;
+    set_url.deinit(allocator);
+}
+
+/// Whether `origin` is the URL of `pkgbase` at some AUR address, and not
+/// already `wanted`.
+fn isAurLayoutUrl(origin: []const u8, pkgbase: []const u8, wanted: []const u8) bool {
+    if (std.mem.eql(u8, origin, wanted)) return false;
+    if (std.mem.indexOf(u8, origin, "://") == null) return false;
+    const tail_len = pkgbase.len + "/.git".len;
+    if (origin.len <= tail_len) return false;
+    const tail = origin[origin.len - tail_len ..];
+    return tail[0] == '/' and std.mem.startsWith(u8, tail[1..], pkgbase) and std.mem.endsWith(u8, tail, ".git");
+}
+
+test "isAurLayoutUrl matches an AUR URL of the pkgbase only" {
+    const wanted = "https://aur.example.org/foo.git";
+    try std.testing.expect(isAurLayoutUrl("https://aur.archlinux.org/foo.git", "foo", wanted));
+    try std.testing.expect(!isAurLayoutUrl(wanted, "foo", wanted));
+    try std.testing.expect(!isAurLayoutUrl("https://aur.archlinux.org/barfoo.git", "foo", wanted));
+    try std.testing.expect(!isAurLayoutUrl("https://github.com/alice/foo", "foo", wanted));
+    try std.testing.expect(!isAurLayoutUrl("/tmp/upstream/foo.git", "foo", wanted));
+}
+
+/// `git fetch`, after followAurUrl. Returns true if the upstream branch
+/// now has commits beyond HEAD.
 fn fetchIn(allocator: Allocator, dest: []const u8) !bool {
+    followAurUrl(allocator, dest);
+
     const fetch = try utils.runCommandIn(allocator, &.{ "git", "fetch", "--quiet" }, dest);
     defer fetch.deinit(allocator);
     if (!fetch.success()) return error.PullFailed;

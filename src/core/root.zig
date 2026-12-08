@@ -6,6 +6,7 @@ const std = @import("std");
 
 pub const alpm = @import("alpm.zig");
 pub const aur = @import("aur.zig");
+pub const aur_url = @import("aur_url.zig");
 pub const auth = @import("auth.zig");
 pub const chroot = @import("chroot.zig");
 pub const dep_spec = @import("dep_spec.zig");
