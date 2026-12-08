@@ -359,6 +359,11 @@ view all files.
 With *--devel*, version checks run on the version last accepted: new AUR
 commits are only applied after the review.
 
+Before each package, the review warns when the package has no maintainer,
+was first submitted less than 30 days ago, or has no votes, and when its
+maintainer differs from the one of the version last accepted, which
+aurodle records in the clone as _aurodle.maintainer_ in its git config.
+
 ## PGP keys
 
 After the review, aurodle looks up the _validpgpkeys_ of each package's
