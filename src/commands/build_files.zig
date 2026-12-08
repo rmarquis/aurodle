@@ -7,9 +7,8 @@ const Allocator = std.mem.Allocator;
 const repo_mod = @import("core").repo;
 const repo_check = @import("core").repo_check;
 const utils = @import("core").utils;
-const build_ctx = @import("build_context.zig");
-
-const BuildContext = build_ctx.BuildContext;
+const output = @import("ui").output;
+const color = @import("ui").color;
 
 /// The makepkg configuration of chroot builds (see chroot.makepkgConfPath),
 /// for `makepkg --packagelist`. PKGDEST is the repository, where the
@@ -86,18 +85,24 @@ fn allPackagesBuilt(paths: ?[]const []const u8) bool {
 /// repo_check.isComplete). A damaged file, left by a build killed while
 /// makepkg compressed it, is reported and deleted with its signature, so
 /// makepkg builds the package again instead of reporting it as built.
-pub fn packagesReusable(self: *const BuildContext, paths: ?[]const []const u8) bool {
+/// `db_path` is the repository database, for the sizes it lists.
+pub fn packagesReusable(
+    allocator: Allocator,
+    db_path: []const u8,
+    paths: ?[]const []const u8,
+    err_writer: output.ErrWriter,
+    ec: color.Style,
+) bool {
     if (!allPackagesBuilt(paths)) return false;
-    var sizes = repo_check.DbSizes.read(self.allocator, self.repository.db_path) catch return false;
+    var sizes = repo_check.DbSizes.read(allocator, db_path) catch return false;
     defer sizes.deinit();
 
     var complete = true;
     for (paths.?) |path| {
         std.Io.Dir.accessAbsolute(utils.currentIo(), path, .{}) catch continue;
-        if (repo_check.isComplete(self.allocator, path, &sizes)) continue;
-        const ec = self.stderr_color;
-        self.err_writer.print("{s}warning:{s} {s} is damaged, rebuilding\n", .{ ec.yellow, ec.reset, std.fs.path.basename(path) });
-        repo_check.deleteWithSignature(self.allocator, path);
+        if (repo_check.isComplete(allocator, path, &sizes)) continue;
+        err_writer.print("{s}warning:{s} {s} is damaged, rebuilding\n", .{ ec.yellow, ec.reset, std.fs.path.basename(path) });
+        repo_check.deleteWithSignature(allocator, path);
         complete = false;
     }
     return complete;

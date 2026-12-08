@@ -21,6 +21,10 @@ const ChrootConf = files.ChrootConf;
 const BuildResult = types.BuildResult;
 const FailedBuild = types.FailedBuild;
 
+fn packagesReusable(self: *const BuildContext, paths: ?[]const []const u8) bool {
+    return files.packagesReusable(self.allocator, self.repository.db_path, paths, self.err_writer, self.stderr_color);
+}
+
 /// Build a package inside the clean chroot (see chroot.zig). AUR
 /// dependencies come from the local repository, which the chroot's
 /// pacman.conf includes, so packages built earlier in the run are found.
@@ -81,7 +85,7 @@ fn runVcsBuild(
     if (!prepared) {
         pkglist.* = files.packageList(self.allocator, clone_dir, null) catch null;
     }
-    if (!prepared and files.packagesReusable(self, pkglist.*)) {
+    if (!prepared and packagesReusable(self, pkglist.*)) {
         skipped.* = true;
         stdout.print("{s}::{s} {s} {s} already built, skipping\n", .{ sc.blue, sc.reset, entry.name, ver });
         return 0;
@@ -120,7 +124,7 @@ fn chrootVcsBuilt(
         }
     }
     pkglist.* = files.packageList(self.allocator, clone_dir, conf) catch null;
-    return files.packagesReusable(self, pkglist.*);
+    return packagesReusable(self, pkglist.*);
 }
 
 /// True if the `upgrade --devel` version check left prepared sources for
@@ -250,7 +254,7 @@ pub fn buildLoop(
                 const hint = self.devel_version_hint.get(entry.name) orelse break :blk false;
                 if (repo_versions == null) repo_versions = repository.packageVersions() catch break :blk false;
                 break :blk repo_versions.?.contains(entry.name, hint);
-            } else files.packagesReusable(self, pkglist);
+            } else packagesReusable(self, pkglist);
 
         // Version found by chrootVcsBuilt, shown instead of "latest".
         var vcs_version: ?[]const u8 = null;
