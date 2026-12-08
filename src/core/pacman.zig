@@ -526,6 +526,35 @@ pub const Pacman = struct {
         return try pkgs.toOwnedSlice(self.allocator);
     }
 
+    /// A package of the local AUR repository that an official repository
+    /// also has: it moved there from the AUR.
+    pub const MovedPackage = struct {
+        name: []const u8,
+        /// The first official repository that has it.
+        repo: []const u8,
+    };
+
+    /// Packages of the local AUR repository, installed or not, that an
+    /// official repository also has. Empty without a local repository.
+    pub fn movedToOfficial(self: Pacman) ![]MovedPackage {
+        const aurdb = self.aurpkgs_db orelse return &.{};
+
+        var moved: std.ArrayList(MovedPackage) = .empty;
+        errdefer moved.deinit(self.allocator);
+
+        var it = aurdb.getPkgcache();
+        while (it.next()) |pkg| {
+            const name = pkg.getName();
+            for (self.official_dbs) |db| {
+                if (db.getPackage(name) == null) continue;
+                try moved.append(self.allocator, .{ .name = name, .repo = db.getName() });
+                break;
+            }
+        }
+
+        return try moved.toOwnedSlice(self.allocator);
+    }
+
     // ── Foreign Package Detection ────────────────────────────────────────
 
     /// List all installed packages that aren't in any official sync database.

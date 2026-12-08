@@ -28,7 +28,16 @@ pub fn run(self: *BuildContext) !ExitCode {
         };
         defer self.allocator.free(uninstalled);
 
-        break :blk try repo_clean.findStale(repository, uninstalled);
+        // Packages an official repository now has go too, installed or
+        // not, so pacman takes them from there.
+        const moved = try self.pacman.movedToOfficial();
+        defer self.allocator.free(moved);
+        const stale = try self.allocator.alloc([]const u8, uninstalled.len + moved.len);
+        defer self.allocator.free(stale);
+        @memcpy(stale[0..uninstalled.len], uninstalled);
+        for (moved, stale[uninstalled.len..]) |m, *name| name.* = m.name;
+
+        break :blk try repo_clean.findStale(repository, stale);
     };
     defer repo_clean.freeResult(repository, plan);
 

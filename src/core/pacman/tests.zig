@@ -88,6 +88,20 @@ test "uninstalledAurRepoPackages lists neither installed nor debug packages" {
     }
 }
 
+test "movedToOfficial lists local repository packages found in an official repository" {
+    if (!pacman_conf.isArchLinux()) return error.SkipZigTest;
+
+    var pm = try Pacman.init(testing.allocator, repo_conf.DEFAULT_REPO_NAME);
+    defer pm.deinit();
+
+    const moved = try pm.movedToOfficial();
+    defer testing.allocator.free(moved);
+    for (moved) |m| {
+        try testing.expect(pm.isInOfficialSyncDb(m.name));
+        try testing.expect(!pm.isAurRepo(m.repo));
+    }
+}
+
 test "isDebugPackage matches the pkgbase plus -debug only" {
     try testing.expect(pacman.isDebugPackage("foo-debug", "foo"));
     try testing.expect(!pacman.isDebugPackage("foo", "foo"));

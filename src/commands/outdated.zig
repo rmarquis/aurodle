@@ -31,6 +31,8 @@ pub fn collectOutdated(self: *BuildContext, filter: []const []const u8, populate
     const ec = self.stderr_color;
     const pm = self.pacman;
 
+    if (!self.flags.quiet) try warnMovedToOfficial(self, filter);
+
     const foreign = try pm.allForeignPackages();
     defer self.allocator.free(foreign);
     const repo_only: []pacman_mod.InstalledPackage = if (self.flags.all) try pm.uninstalledAurRepoPackages() else &.{};
@@ -92,6 +94,27 @@ pub fn collectOutdated(self: *BuildContext, filter: []const []const u8, populate
         .devel_versions = try devel_versions.toOwnedSlice(self.allocator),
         .total_checked = to_check.len,
     };
+}
+
+/// Warn about the local repository packages an official repository now
+/// has: they are no longer foreign, so the AUR check below skips them,
+/// while the local copy may shadow the official one. With `filter`, only
+/// those packages are named.
+fn warnMovedToOfficial(self: *BuildContext, filter: []const []const u8) !void {
+    const ec = self.stderr_color;
+    const moved = try self.pacman.movedToOfficial();
+    defer self.allocator.free(moved);
+    for (moved) |m| {
+        if (filter.len > 0 and !containsName(filter, m.name)) continue;
+        self.err_writer.print("{s}warning:{s} {s} is now in {s}\n", .{ ec.yellow, ec.reset, m.name, m.repo });
+    }
+}
+
+fn containsName(names: []const []const u8, name: []const u8) bool {
+    for (names) |n| {
+        if (std.mem.eql(u8, n, name)) return true;
+    }
+    return false;
 }
 
 /// Check VCS packages for upstream updates via makepkg --nobuild.
