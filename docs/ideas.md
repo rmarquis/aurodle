@@ -53,3 +53,19 @@ Display the latest Arch news (from archlinux.org news RSS) before system upgrade
 ## GPG package signing
 
 Sign built packages with GPG. This concerns the packages themselves; the local repository database is unsigned per Resolved Design Decision 6 in [requirements/aurodle-aur-helper.md](requirements/aurodle-aur-helper.md).
+
+## PGP key import
+
+makepkg fails on a source signed by a key listed in `validpgpkeys` that is missing from the user's keyring. After the review, check each key with `gpg --list-keys` and offer to fetch the missing ones with `gpg --recv-keys`, before any build starts. Chroot builds need this as well, since makechrootpkg checks signatures with the host user's keyring.
+
+## Packages moved to the official repositories
+
+A package that moved from the AUR to an official repository is reported by `outdated` as not found in the AUR, while the copy in the local repository may keep shadowing the official one, depending on repository order in `pacman.conf`. When a name missing from the AUR is in a sync database other than the local repository, say so (e.g. `now in extra`) in `outdated` and `upgrade`, and have `clean` remove the local copy.
+
+## Trust signals in the review
+
+Show, next to the build files, what the AUR RPC already returns: no maintainer, recently first submitted, low vote count, and, for an update, a maintainer different from the one of the version last accepted.
+
+## `AUR_URL`
+
+The AUR address is hard-coded for both the RPC and git. An `AUR_URL` environment variable would allow a mirror during AUR outages.
