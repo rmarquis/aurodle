@@ -2,6 +2,7 @@ const std = @import("std");
 const Allocator = std.mem.Allocator;
 const source_mod = @import("source.zig");
 const provider_mod = @import("provider.zig");
+const trust = @import("trust.zig");
 
 /// Settings that change what a plan contains. The command layer derives
 /// them from the command-line flags in one place (Flags.solverOptions),
@@ -25,6 +26,9 @@ pub const BuildEntry = struct {
     target_names: []const []const u8 = &.{},
     /// Unix timestamp when flagged out-of-date on AUR, or null.
     out_of_date: ?i64 = null,
+    /// AUR metadata for the review's trust warnings; null when unknown.
+    /// Strings borrowed from the AUR package.
+    aur_facts: ?trust.AurFacts = null,
     /// Pkgbases of AUR dependencies (for build failure propagation and sync DB refresh).
     aur_dep_bases: []const []const u8 = &.{},
 };

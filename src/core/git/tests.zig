@@ -404,3 +404,26 @@ test "cloneOrFetch leaves AUR changes pending until applyUpstream" {
     try testing.expectEqual(git.CloneOrFetchResult.unchanged, try git.cloneOrFetch(testing.allocator, f.cache, "pkg-git"));
     try testing.expect(!try git.applyUpstream(testing.allocator, f.cache, "pkg-git"));
 }
+
+test "recordMaintainer and acceptedMaintainer round-trip, empty for an orphan" {
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+
+    const tmp_path = try std.Io.Dir.realPathFileAlloc(tmp.dir, testing.io, ".", testing.allocator);
+    defer testing.allocator.free(tmp_path);
+
+    const repo_dir = try test_repo.createTestGitRepo(testing.allocator, tmp_path, "trust-pkg");
+    defer testing.allocator.free(repo_dir);
+
+    try testing.expect(try git.acceptedMaintainer(testing.allocator, tmp_path, "trust-pkg") == null);
+
+    try git.recordMaintainer(testing.allocator, tmp_path, "trust-pkg", "alice");
+    const alice = (try git.acceptedMaintainer(testing.allocator, tmp_path, "trust-pkg")).?;
+    defer testing.allocator.free(alice);
+    try testing.expectEqualStrings("alice", alice);
+
+    try git.recordMaintainer(testing.allocator, tmp_path, "trust-pkg", null);
+    const orphan = (try git.acceptedMaintainer(testing.allocator, tmp_path, "trust-pkg")).?;
+    defer testing.allocator.free(orphan);
+    try testing.expectEqualStrings("", orphan);
+}

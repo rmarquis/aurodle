@@ -327,6 +327,15 @@ pub fn runBuildPipeline(self: *BuildContext, filtered: []const []const u8, mode:
         };
     }
 
+    // Record who maintained the build files just accepted, for the next
+    // review to tell a maintainer change.
+    for (plan.build_order) |entry| {
+        const facts = entry.aur_facts orelse continue;
+        git.recordMaintainer(self.allocator, c_root, entry.pkgbase, facts.maintainer) catch |err| {
+            self.err_writer.print("{s}warning:{s} failed to record the maintainer of {s}: {}\n", .{ ec.yellow, ec.reset, entry.pkgbase, err });
+        };
+    }
+
     // Phase 4.3: Import the PGP keys makepkg will need, from the build
     // files just accepted.
     try pgp_phase.importMissingKeys(self, plan.build_order, c_root);

@@ -38,6 +38,7 @@ pub const GitError = error{
     NotCloned,
     InvalidRepository,
     InvalidFilePath,
+    GitConfigFailed,
     NoHomeDirectory,
     SpawnFailed,
 };
@@ -172,6 +173,35 @@ pub fn applyUpstream(allocator: Allocator, cache_root: []const u8, pkgbase: []co
 
     if (!dirExists(dest)) return error.NotCloned;
     return applyIn(allocator, dest);
+}
+
+/// The git config key holding the maintainer of the build files last
+/// accepted, empty for an orphaned package.
+const maintainer_key = "aurodle.maintainer";
+
+/// The maintainer recorded when the clone's build files were last
+/// accepted (see recordMaintainer): null if none was, empty if the package
+/// was orphaned then. Caller frees.
+pub fn acceptedMaintainer(allocator: Allocator, cache_root: []const u8, pkgbase: []const u8) !?[]u8 {
+    const dest = try cloneDir(allocator, cache_root, pkgbase);
+    defer allocator.free(dest);
+    if (!dirExists(dest)) return null;
+
+    const result = try utils.runCommandIn(allocator, &.{ "git", "config", "--local", "--get", maintainer_key }, dest);
+    defer result.deinit(allocator);
+    if (!result.success()) return null;
+    return try allocator.dupe(u8, std.mem.trimEnd(u8, result.stdout, "\n"));
+}
+
+/// Record `maintainer` (null for an orphaned package) as the maintainer of
+/// the build files just accepted.
+pub fn recordMaintainer(allocator: Allocator, cache_root: []const u8, pkgbase: []const u8, maintainer: ?[]const u8) !void {
+    const dest = try cloneDir(allocator, cache_root, pkgbase);
+    defer allocator.free(dest);
+
+    const result = try utils.runCommandIn(allocator, &.{ "git", "config", "--local", maintainer_key, maintainer orelse "" }, dest);
+    defer result.deinit(allocator);
+    if (!result.success()) return error.GitConfigFailed;
 }
 
 /// List all tracked files in the clone directory.

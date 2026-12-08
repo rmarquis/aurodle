@@ -28,6 +28,7 @@ pub const report = @import("report.zig");
 pub const search_term = @import("search_term.zig");
 pub const solver = @import("solver.zig");
 pub const source = @import("source.zig");
+pub const trust = @import("trust.zig");
 pub const utils = @import("utils.zig");
 pub const version = @import("version.zig");
 

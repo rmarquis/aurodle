@@ -6,6 +6,7 @@ const Allocator = std.mem.Allocator;
 const git = @import("core").git;
 const plan_mod = @import("core").plan;
 const utils = @import("core").utils;
+const trust = @import("core").trust;
 const term = @import("ui").term;
 const color = @import("ui").color;
 const build_ctx = @import("build_context.zig");
@@ -36,10 +37,13 @@ pub fn reviewPackages(
     c_root: []const u8,
 ) !void {
     std.debug.assert(entries.len == clone_results.len);
+    const now = std.Io.Timestamp.now(self.io, .real).toSeconds();
 
     for (entries, clone_results) |entry, clone_result| {
         const clone_dir = try git.cloneDir(self.allocator, c_root, entry.pkgbase);
         defer self.allocator.free(clone_dir);
+
+        try warnTrustSignals(self, entry, c_root, now);
 
         switch (clone_result) {
             .cloned, .reCloned => try reviewFiles(self, entry.pkgbase, clone_dir),
@@ -49,6 +53,31 @@ pub fn reviewPackages(
             },
         }
     }
+}
+
+/// Warn about the AUR metadata facts that call for a closer look at the
+/// build files (see trust.assess).
+fn warnTrustSignals(self: *BuildContext, entry: plan_mod.BuildEntry, c_root: []const u8, now: i64) !void {
+    const facts = entry.aur_facts orelse return;
+    const accepted = git.acceptedMaintainer(self.allocator, c_root, entry.pkgbase) catch null;
+    defer if (accepted) |a| self.allocator.free(a);
+
+    const signals = trust.assess(facts, accepted, now);
+    const ec = self.stderr_color;
+    const w = self.err_writer;
+    const pkgbase = entry.pkgbase;
+    if (signals.no_maintainer) w.print("{s}warning:{s} {s} has no maintainer\n", .{ ec.yellow, ec.reset, pkgbase });
+    if (signals.maintainer_change) |change| {
+        if (change.from) |from| {
+            w.print("{s}warning:{s} {s} changed maintainer from {s} to {s}\n", .{ ec.yellow, ec.reset, pkgbase, from, change.to });
+        } else {
+            w.print("{s}warning:{s} {s} was adopted by {s}\n", .{ ec.yellow, ec.reset, pkgbase, change.to });
+        }
+    }
+    if (signals.new_days) |days| {
+        w.print("{s}warning:{s} {s} was first submitted {d} day{s} ago\n", .{ ec.yellow, ec.reset, pkgbase, days, if (days == 1) "" else "s" });
+    }
+    if (signals.no_votes) w.print("{s}warning:{s} {s} has no votes\n", .{ ec.yellow, ec.reset, pkgbase });
 }
 
 /// Offer to open every file of a clone in the viewer.

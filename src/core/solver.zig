@@ -547,6 +547,11 @@ pub fn SolverImpl(comptime RegistryT: type) type {
                         .version = node.meta.version orelse "unknown",
                         .is_target = false,
                         .out_of_date = if (node.meta.aur_pkg) |pkg| pkg.out_of_date else null,
+                        .aur_facts = if (node.meta.aur_pkg) |pkg| .{
+                            .maintainer = pkg.maintainer,
+                            .first_submitted = pkg.first_submitted,
+                            .votes = pkg.votes,
+                        } else null,
                     });
                     break :blk idx;
                 };
