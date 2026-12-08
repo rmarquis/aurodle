@@ -137,6 +137,7 @@ Shell completions are in `completions/`.
 
 | Variable | Default | Description |
 |---|---|---|
+| `AUR_URL` | `https://aur.archlinux.org` | Address of the AUR, for an aurweb mirror or another instance. |
 | `AURDEST` | `$XDG_CACHE_HOME/aurodle`, or `~/.cache/aurodle` | Directory where AUR package sources are cloned. |
 | `PKGDEST` | from `makepkg.conf` | Directory where built packages are placed. Overrides the value in the `makepkg.conf` files, which aurodle reads in makepkg's order: `/etc/makepkg.conf`, `/etc/makepkg.conf.d/*.conf`, then `$XDG_CONFIG_HOME/pacman/makepkg.conf` or, if that file is missing, `~/.makepkg.conf`. |
 | `PKGEXT` | `.pkg.tar.zst` | Package file extension. Overrides the value in `makepkg.conf`. |

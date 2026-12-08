@@ -254,6 +254,11 @@ use.
 	_/var/lib/aurodle/chroot_. Must not be on a *nosuid* mount, such as a
 	tmpfs _/tmp_.
 
+*AUR\_URL*
+	Address of the AUR, for an aurweb mirror or another instance. Defaults
+	to _https://aur.archlinux.org_. Existing clones fetch from it too,
+	unless their _origin_ was pointed elsewhere.
+
 *AURDEST*
 	Directory where AUR package repositories are cloned. Defaults to
 	_$XDG\_CACHE\_HOME/aurodle_ (falling back to _~/.cache/aurodle_).
