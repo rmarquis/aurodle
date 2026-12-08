@@ -7,6 +7,7 @@ const git = @import("core").git;
 const devel = @import("core").devel;
 const plan_mod = @import("core").plan;
 const repo_mod = @import("core").repo;
+const repo_check = @import("core").repo_check;
 const utils = @import("core").utils;
 const auth_mod = @import("core").auth;
 const color = @import("ui").color;
@@ -88,6 +89,27 @@ fn allPackagesBuilt(paths: ?[]const []const u8) bool {
         };
     }
     return true;
+}
+
+/// allPackagesBuilt, and every listed file that exists is complete (see
+/// repo_check.isComplete). A damaged file, left by a build killed while
+/// makepkg compressed it, is reported and deleted with its signature, so
+/// makepkg builds the package again instead of reporting it as built.
+fn packagesReusable(self: *const BuildContext, paths: ?[]const []const u8) bool {
+    if (!allPackagesBuilt(paths)) return false;
+    var sizes = repo_check.DbSizes.read(self.allocator, self.repository.db_path) catch return false;
+    defer sizes.deinit();
+
+    var complete = true;
+    for (paths.?) |path| {
+        std.Io.Dir.accessAbsolute(utils.currentIo(), path, .{}) catch continue;
+        if (repo_check.isComplete(self.allocator, path, &sizes)) continue;
+        const ec = self.stderr_color;
+        self.err_writer.print("{s}warning:{s} {s} is damaged, rebuilding\n", .{ ec.yellow, ec.reset, std.fs.path.basename(path) });
+        repo_check.deleteWithSignature(self.allocator, path);
+        complete = false;
+    }
+    return complete;
 }
 
 fn isDebugPackage(path: []const u8) bool {
@@ -223,7 +245,7 @@ fn runVcsBuild(
     if (!prepared) {
         pkglist.* = packageList(self.allocator, clone_dir, null) catch null;
     }
-    if (!prepared and allPackagesBuilt(pkglist.*)) {
+    if (!prepared and packagesReusable(self, pkglist.*)) {
         skipped.* = true;
         stdout.print("{s}::{s} {s} {s} already built, skipping\n", .{ sc.blue, sc.reset, entry.name, ver });
         return 0;
@@ -262,7 +284,7 @@ fn chrootVcsBuilt(
         }
     }
     pkglist.* = packageList(self.allocator, clone_dir, conf) catch null;
-    return allPackagesBuilt(pkglist.*);
+    return packagesReusable(self, pkglist.*);
 }
 
 /// True if the `upgrade --devel` version check left prepared sources for
@@ -392,7 +414,7 @@ pub fn buildLoop(
                 const hint = self.devel_version_hint.get(entry.name) orelse break :blk false;
                 if (repo_versions == null) repo_versions = repository.packageVersions() catch break :blk false;
                 break :blk repo_versions.?.contains(entry.name, hint);
-            } else allPackagesBuilt(pkglist);
+            } else packagesReusable(self, pkglist);
 
         // Version found by chrootVcsBuilt, shown instead of "latest".
         var vcs_version: ?[]const u8 = null;
