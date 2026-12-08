@@ -115,6 +115,23 @@ test "given a declined or failed PGP key import when syncing then the build stil
     //       A failed import prints a warning
 }
 
+test "given an orphaned, new or unvoted package when reviewing then warns before its prompt" {
+    // Given: foo has no maintainer, was first submitted 3 days ago, and has 0 votes
+    // When: `aurodle sync foo` reaches the review
+    // Then: Before "Review foo files?", warns:
+    //       "foo has no maintainer", "foo was first submitted 3 days ago",
+    //       "foo has no votes"
+}
+
+test "given a maintainer change since the last accepted version when reviewing then warns" {
+    // Given: foo's build files were accepted while alice maintained it
+    //        bob maintains foo now
+    // When: `aurodle upgrade` reaches the review
+    // Then: Warns "foo changed maintainer from alice to bob"
+    //       Had foo been orphaned when accepted: "foo was adopted by bob"
+    //       Once the review is done, bob is recorded as the accepted maintainer
+}
+
 // ============================================================================
 // FR-10: Package Sync — Should Have
 // ============================================================================

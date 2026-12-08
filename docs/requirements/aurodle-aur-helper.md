@@ -231,6 +231,7 @@ This document is a living specification: it describes aurodle's current behavior
   - a package cloned for the first time: all files in the viewer
   - a package with new AUR commits: `git diff` from the version last accepted, even if the commits were fetched during an earlier, interrupted run; the commits are applied once the review is done
   - a package with no AUR changes: only local changes, if any (such as the `pkgver` makepkg rewrote for a VCS package); nothing is shown otherwise
+- Before each package's review prompt, warns about facts from the AUR metadata: `<pkgbase> has no maintainer`, `<pkgbase> was first submitted N days ago` (under 30 days), `<pkgbase> has no votes`, and, against the maintainer recorded when the build files were last accepted, `<pkgbase> was adopted by <user>` or `<pkgbase> changed maintainer from <old> to <new>`. The maintainer is recorded in the clone's git config (`aurodle.maintainer`) once the build files are accepted
 
 **Priority**: Should Have
 
@@ -378,7 +379,7 @@ This document is a living specification: it describes aurodle's current behavior
 - **No PKGBUILD parsing or execution**: Dependency resolution uses only AUR RPC metadata, never parses or executes PKGBUILD shell code
 - **No config execution**: makepkg.conf is parsed, never sourced, so shell expansions are taken literally
 - **Review-by-default**: The review step runs before building unless explicitly skipped with `--noshow`; `--noconfirm` does not skip it
-- **No automated security heuristics**: No static analysis or malware detection; user is responsible for review
+- **No automated security heuristics**: No static analysis or malware detection; user is responsible for review. The review only reports AUR metadata facts: no maintainer, recent first submission, no votes, maintainer changed (see FR-11)
 - **No root builds**: makepkg is never run as root
 
 ### NFR-4: Usability

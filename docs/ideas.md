@@ -50,10 +50,6 @@ Display the latest Arch news (from archlinux.org news RSS) before system upgrade
 
 Sign built packages with GPG. This concerns the packages themselves; the local repository database is unsigned per Resolved Design Decision 6 in [requirements/aurodle-aur-helper.md](requirements/aurodle-aur-helper.md).
 
-## Trust signals in the review
-
-Show, next to the build files, what the AUR RPC already returns: no maintainer, recently first submitted, low vote count, and, for an update, a maintainer different from the one of the version last accepted.
-
 ## `AUR_URL`
 
 The AUR address is hard-coded for both the RPC and git. An `AUR_URL` environment variable would allow a mirror during AUR outages.
