@@ -15,6 +15,7 @@ pub const interrupt = @import("interrupt.zig");
 pub const lock = @import("lock.zig");
 pub const makepkg = @import("makepkg.zig");
 pub const pacman = @import("pacman.zig");
+pub const pgp = @import("pgp.zig");
 pub const pacman_conf = @import("pacman_conf.zig");
 pub const plan = @import("plan.zig");
 pub const provider = @import("provider.zig");

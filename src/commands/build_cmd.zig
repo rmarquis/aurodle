@@ -20,6 +20,7 @@ const outdated_mod = @import("outdated.zig");
 const build_phase = @import("build_execute.zig");
 const install_phase = @import("build_install.zig");
 const review_phase = @import("build_review.zig");
+const pgp_phase = @import("build_pgp.zig");
 
 const QueryContext = query_ctx.QueryContext;
 const BuildContext = build_ctx.BuildContext;
@@ -325,6 +326,10 @@ pub fn runBuildPipeline(self: *BuildContext, filtered: []const []const u8, mode:
             return .general_error;
         };
     }
+
+    // Phase 4.3: Import the PGP keys makepkg will need, from the build
+    // files just accepted.
+    try pgp_phase.importMissingKeys(self, plan.build_order, c_root);
 
     // Phase 4.5: Acquire credentials now that the user has committed
     if (try install_phase.acquireAuth(self)) |exit| return exit;
