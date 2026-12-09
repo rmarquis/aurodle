@@ -388,28 +388,79 @@ pub const Client = struct {
     }
 
     fn httpFetch(self: *Client, url: []const u8, payload: ?[]const u8) ![]u8 {
+        const uri = std.Uri.parse(url) catch return error.NetworkError;
+
         var aw: std.Io.Writer.Allocating = .init(self.allocator);
         errdefer aw.deinit();
+        const status = self.exchange(uri, payload, &aw.writer) catch return error.NetworkError;
 
+        if (status == .too_many_requests) return error.RateLimited;
+        if (status != .ok) return error.NetworkError;
+
+        return aw.toOwnedSlice() catch return error.NetworkError;
+    }
+
+    /// One request, its response body written to `body`. Unlike
+    /// std.http.Client.fetch(), it keeps the connection for the next
+    /// request: fetch() closes it after a compressed chunked response,
+    /// what the AUR sends, so every request paid a new TLS handshake.
+    fn exchange(self: *Client, uri: std.Uri, payload: ?[]const u8, body: *std.Io.Writer) !std.http.Status {
         var headers: std.http.Client.Request.Headers = .{};
         if (payload != null) {
             headers.content_type = .{ .override = "application/x-www-form-urlencoded" };
         }
-
-        const result = self.http_client.fetch(.{
-            .location = .{ .url = url },
-            .method = if (payload != null) .POST else .GET,
-            .payload = payload,
+        // As fetch(): follow redirects, except for a POST.
+        var redirect_buffer: [8 * 1024]u8 = undefined;
+        var req = try self.http_client.request(if (payload != null) .POST else .GET, uri, .{
             .headers = headers,
-            .response_writer = &aw.writer,
-        }) catch return error.NetworkError;
+            .redirect_behavior = if (payload != null) .unhandled else @enumFromInt(3),
+        });
+        defer req.deinit();
+        setNoDelay(req.connection.?);
 
-        if (result.status == .too_many_requests) return error.RateLimited;
-        if (result.status != .ok) return error.NetworkError;
+        if (payload) |p| {
+            req.transfer_encoding = .{ .content_length = p.len };
+            var request_body = try req.sendBodyUnflushed(&.{});
+            try request_body.writer.writeAll(p);
+            try request_body.end();
+            try req.connection.?.flush();
+        } else {
+            try req.sendBodiless();
+        }
 
-        return aw.toOwnedSlice() catch return error.NetworkError;
+        var response = try req.receiveHead(if (payload != null) &.{} else &redirect_buffer);
+
+        const decompress_buffer: []u8 = switch (response.head.content_encoding) {
+            .identity => &.{},
+            .zstd => try self.allocator.alloc(u8, std.compress.zstd.default_window_len),
+            .deflate, .gzip => try self.allocator.alloc(u8, std.compress.flate.max_window_len),
+            .compress => return error.UnsupportedCompressionMethod,
+        };
+        defer self.allocator.free(decompress_buffer);
+
+        var transfer_buffer: [64]u8 = undefined;
+        var decompress: std.http.Decompress = undefined;
+        const reader = response.readerDecompressing(&transfer_buffer, &decompress, decompress_buffer);
+        _ = reader.streamRemaining(body) catch |err| switch (err) {
+            error.ReadFailed => return response.bodyErr().?,
+            else => |e| return e,
+        };
+        // The decompressor stops at the end of its stream, before the
+        // chunked encoding's last chunk: read that too, or the connection
+        // is closed rather than reused.
+        _ = req.reader.interface.discardRemaining() catch return response.bodyErr().?;
+        return response.head.status;
     }
 };
+
+/// Turn off Nagle's algorithm. std.http never does, so a request written
+/// right after the TLS handshake waits for the server's delayed ACK,
+/// about 40 ms per connection.
+fn setNoDelay(connection: *std.http.Client.Connection) void {
+    const socket = connection.stream_reader.stream.socket.handle;
+    const one: c_int = 1;
+    std.posix.setsockopt(socket, std.posix.IPPROTO.TCP, std.posix.TCP.NODELAY, std.mem.asBytes(&one)) catch {};
+}
 
 /// Percent-encode a string for URL/form use.
 pub fn appendUrlEncoded(buf: *std.ArrayList(u8), allocator: Allocator, input: []const u8) !void {
