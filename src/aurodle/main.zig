@@ -338,6 +338,10 @@ fn runWithFullStack(
     cache_root: []const u8,
     parsed: ParsedCommand,
 ) !ExitCode {
+    // Every full-stack command but clean asks the AUR once the pacman
+    // databases are loaded: connect while they load.
+    if (parsed.operation != .clean) aur_client.preconnect();
+
     var stack: commands.stack.Stack = undefined;
     stack.init(allocator, io, aur_client, cache_root, parsed.flags) catch |err| switch (err) {
         error.Reported => return .general_error,

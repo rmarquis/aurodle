@@ -219,6 +219,10 @@ fn runAur(allocator: Allocator, io: std.Io, step: route.AurStep, flags: commands
         else => {},
     }
 
+    // Every step but clean asks the AUR once the pacman databases are
+    // loaded: connect while they load.
+    if (step.op != .clean) aur_client.preconnect();
+
     // Opened now rather than up front, so that it reads the databases as
     // the pacman step left them.
     var stack: commands.stack.Stack = undefined;

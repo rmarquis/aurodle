@@ -162,6 +162,9 @@ pub const Client = struct {
     /// (e.g. the registry's single-package fallback after a batch miss)
     /// don't ask again. Keys live in the arena.
     misses: std.StringHashMapUnmanaged(void) = .empty,
+    /// The background connection started by preconnect(). The first
+    /// request awaits it, so `http_client` is never used by two tasks.
+    preconnecting: std.Io.Group = .init,
 
     pub fn init(allocator: Allocator) Client {
         return .{
@@ -173,6 +176,7 @@ pub const Client = struct {
     }
 
     pub fn deinit(self: *Client) void {
+        self.preconnecting.cancel(self.http_client.io);
         self.http_client.deinit();
         self.cache.deinit(self.allocator);
         self.misses.deinit(self.allocator);
@@ -387,7 +391,30 @@ pub const Client = struct {
         return self.httpFetch(url, payload);
     }
 
+    /// Open the AUR connection in the background, so that its TLS
+    /// handshake overlaps the caller's own setup (loading the pacman
+    /// databases). The first request waits for it; a failure here is
+    /// left for that request to report.
+    pub fn preconnect(self: *Client) void {
+        self.preconnecting.concurrent(self.http_client.io, connectBase, .{self}) catch {};
+    }
+
+    fn connectBase(self: *Client) void {
+        const uri = std.Uri.parse(aur_url.base()) catch return;
+        self.openConnection(uri) catch {};
+    }
+
+    /// Put a connection to `uri`'s host in the pool, reusing one when
+    /// possible.
+    fn openConnection(self: *Client, uri: std.Uri) !void {
+        var req = try self.http_client.request(.GET, uri, .{});
+        // Nothing sent: deinit returns the connection to the pool.
+        defer req.deinit();
+        setNoDelay(req.connection.?);
+    }
+
     fn httpFetch(self: *Client, url: []const u8, payload: ?[]const u8) ![]u8 {
+        self.preconnecting.await(self.http_client.io) catch return error.NetworkError;
         const uri = std.Uri.parse(url) catch return error.NetworkError;
 
         var aw: std.Io.Writer.Allocating = .init(self.allocator);
