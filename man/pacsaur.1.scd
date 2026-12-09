@@ -2,7 +2,7 @@ pacsaur(1)
 
 # NAME
 
-pacsaur - pacman's command line for official and AUR packages
+pacsaur - an AUR helper that uses pacman's syntax
 
 # SYNOPSIS
 
