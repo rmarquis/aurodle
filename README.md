@@ -4,7 +4,7 @@ An AUR helper that builds packages into a local pacman repository.
 
 Packages are built with makepkg, and pacman then installs and upgrades them like any other package.
 
-Named after Urodela, the salamander order, as a nod to Zig's mascot Suzie.
+Named after Urodela, the salamander order, as a nod to Zig's mascot Suzie. pacsaur joins pacman and *saurus*, Greek for lizard.
 
 ## Programs
 
